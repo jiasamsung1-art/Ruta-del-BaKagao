@@ -22,11 +22,37 @@ html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,Roboto,sans
 #top{position:fixed;top:0;left:0;right:0;z-index:1000;background:var(--blue);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;box-shadow:0 2px 8px #0003}
 #top h1{margin:0;font-size:19px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #count{font-size:13px;font-weight:500;opacity:.9}
-#chips{display:flex;gap:8px;overflow-x:auto;padding-top:8px;scrollbar-width:none}
-#chips::-webkit-scrollbar{display:none}
-.chip{flex:none;border:2px solid #ffffff99;background:transparent;color:#fff;border-radius:20px;padding:7px 13px;font-size:15px;font-weight:600;min-height:40px;display:flex;align-items:center;gap:6px}
-.chip .dot{width:11px;height:11px;border-radius:50%;background:var(--c)}
-.chip[aria-pressed=true]{background:#fff;color:var(--blue);border-color:#fff}
+#fbar{display:flex;gap:8px;align-items:center;margin-top:8px;position:relative}
+#fbtn{border:2px solid #ffffffaa;background:transparent;color:#fff;border-radius:12px;padding:0 14px;min-height:42px;font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px}
+#fbtn.on{background:#fff;color:var(--blue);border-color:#fff}
+#fbtn svg{width:20px;height:20px}
+#fsum{font-size:13px;opacity:.9;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#fpanel{position:absolute;left:0;top:calc(100% + 6px);width:min(330px,100%);background:#fff;color:var(--ink);border-radius:14px;box-shadow:0 8px 24px #0005;padding:8px 6px 10px;display:none;z-index:1200}
+#fpanel.open{display:block}
+#fpanel h3{margin:6px 10px 4px;font-size:15px;color:var(--muted);font-weight:600}
+#fpanel label{display:flex;align-items:center;gap:12px;padding:10px;font-size:17px;border-radius:10px;min-height:48px}
+#fpanel label:active{background:#eef1f4}
+#fpanel input{width:24px;height:24px;accent-color:var(--blue);flex:none}
+#fpanel .sw{width:12px;height:12px;border-radius:50%;background:var(--c);margin-left:auto;flex:none}
+#fpanel .acts{display:flex;gap:8px;padding:6px 8px 0}
+#fpanel .acts button{flex:1;border:0;border-radius:10px;min-height:44px;font-size:15px;font-weight:700}
+#fclear{background:#eef1f4;color:var(--ink)}#fok{background:var(--blue);color:#fff}
+.pin{position:relative}
+.cdot{position:absolute;top:-5px;right:-5px;width:12px;height:12px;border-radius:50%;background:#e02020;border:2px solid #fff;transform:rotate(45deg)}
+.esc{display:inline-flex;gap:2px;vertical-align:middle}.esc svg{width:22px;height:22px}
+.rate{display:flex;gap:4px;margin:4px 0 10px}.rate button{border:0;background:#f3f5f7;border-radius:10px;padding:6px;min-width:46px;min-height:46px}
+.rate button svg{width:30px;height:30px}
+#cbox h3{margin:18px 0 6px;font-size:17px}
+.cm{border-top:1px solid #eef1f4;padding:10px 0}
+.cm .h{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);margin-bottom:3px}
+.cm p{margin:4px 0 0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.tag{display:inline-block;background:#e7f3ff;color:var(--blue);border-radius:8px;padding:1px 7px;font-size:12px;font-weight:700;margin-top:4px}
+#cform textarea,#cform input[type=text]{width:100%;font:16px system-ui;border:1px solid #cfd6dd;border-radius:10px;padding:10px;margin:4px 0 8px}
+#cform textarea{min-height:80px;resize:vertical}
+#cform .ck{display:flex;align-items:center;gap:10px;font-size:16px;margin:2px 0 12px}
+#cform .ck input{width:22px;height:22px}
+#cform button[type=submit]{width:100%;border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:700;font-size:16px;min-height:48px}
+.avg{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--muted);margin:-4px 0 8px}
 #map{position:fixed;left:0;right:0;bottom:0;top:var(--th,104px)}
 .fab{position:fixed;right:14px;z-index:1000;border:0;border-radius:28px;background:#fff;color:var(--blue);box-shadow:0 2px 10px #0004;font-size:15px;font-weight:700;min-height:50px;padding:0 18px;display:flex;align-items:center;gap:8px}
 #bNear{bottom:calc(24px + env(safe-area-inset-bottom));background:var(--blue);color:#fff}
@@ -63,11 +89,16 @@ html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,Roboto,sans
 <div id="top">
   <h1>Ruta del BaKagao <span id="count">Cargando…</span></h1>
   <form id="sf" role="search"><input id="q" type="search" enterkeyhint="search" placeholder="Buscar localidad (ej. Estella)" autocomplete="off"><button id="sb" type="submit">Buscar</button><div id="res"></div></form>
-  <div id="chips">
-    <button class="chip" data-f="baby" aria-pressed="false" style="--c:var(--baby)"><i class="dot"></i>Cambiador bebé</button>
-    <button class="chip" data-f="wc" aria-pressed="false" style="--c:var(--acc)"><i class="dot"></i>Accesible silla de ruedas</button>
-    <button class="chip" data-f="free" aria-pressed="false" style="--c:#fff"><i class="dot"></i>Gratuito</button>
-  </div>
+  <div id="fbar"><button id="fbtn" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M3 5h18M6 12h12M10 19h4"/></svg>Filtros</button><span id="fsum"></span>
+   <div id="fpanel">
+    <h3>Mostrar solo baños…</h3>
+    <label><input type="checkbox" data-f="free">Gratuito</label>
+    <label><input type="checkbox" data-f="baby">Cambiador de bebés<i class="sw" style="--c:var(--baby)"></i></label>
+    <label><input type="checkbox" data-f="wc">Minusválidos<i class="sw" style="--c:var(--acc)"></i></label>
+    <label><input type="checkbox" data-f="clean">Autolimpieza</label>
+    <label><input type="checkbox" data-f="com">Con valoraciones<i class="sw" style="--c:#e02020"></i></label>
+    <div class="acts"><button id="fclear" type="button">Quitar filtros</button><button id="fok" type="button">Ver baños</button></div>
+   </div></div>
 </div>
 <div id="map"></div>
 <div id="msg"></div>
@@ -83,7 +114,10 @@ html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,Roboto,sans
 const CACHE='be_upd_v2';
 const SERVERS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 const Q=b=>`[out:json][timeout:60];(node["amenity"="toilets"](${b});way["amenity"="toilets"](${b});relation["amenity"="toilets"](${b}););out center tags;`;
-const filt={baby:false,wc:false,free:false};
+const filt={baby:false,wc:false,free:false,clean:false,com:false};
+const API='https://n8n.proyectosgu.com/webhook/', CCACHE='bk_coms_v1';
+let coms={};
+const key=p=>p.id[0]+p.id.split('/')[1];
 let all=[], me=null, meMarker=null;
 
 const top=document.getElementById('top');
@@ -113,14 +147,15 @@ function parse(el){
   const fee=t.fee==null?null:(t.fee==='no'?'no':'yes');
   return {id:el.type+'/'+el.id,lat,lon,name:t.name||t.description||'',baby,wc,fee,charge:t.charge,hours:t.opening_hours,
     unisex:t.unisex,male:t.male,female:t.female,operator:t.operator,loc:t.location||t['toilets:position'],level:t.level,
-    desc:t.name&&t.description?t.description:'',access:t.access,addr:[t['addr:street'],t['addr:housenumber']].filter(Boolean).join(' ')};
+    desc:t.name&&t.description?t.description:'',clean:/self.?clean|autolimp|sanisette|jcdecaux/i.test([t.name,t.operator,t.description,t.brand,t['toilets:self_cleaning'],t.self_cleaning].join(' '))||t.self_cleaning==='yes'||t['toilets:self_cleaning']==='yes',access:t.access,addr:[t['addr:street'],t['addr:housenumber']].filter(Boolean).join(' ')};
 }
 
 function color(p){return p.baby==='yes'&&p.wc&&p.wc!=='no'?'var(--both)':p.baby==='yes'?'var(--baby)':p.wc&&p.wc!=='no'?'var(--acc)':'var(--none)'}
 function letters(p){return (p.wc&&p.wc!=='no'?'S':'')+(p.baby==='yes'?'B':'')||'WC'}
-function icon(p){return L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,26],html:`<div class="pin" style="--c:${color(p)}"><span>${letters(p)}</span></div>`})}
+function icon(p){return L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,26],html:`<div class="pin" style="--c:${color(p)}"><span>${letters(p)}</span>${coms[key(p)]?'<i class="cdot"></i>':''}</div>`})}
+const isClean=p=>p.clean||(coms[key(p)]||[]).some(c=>c.al);
 
-function pass(p){return (!filt.baby||p.baby==='yes')&&(!filt.wc||(p.wc&&p.wc!=='no'))&&(!filt.free||p.fee==='no')}
+function pass(p){return (!filt.baby||p.baby==='yes')&&(!filt.wc||(p.wc&&p.wc!=='no'))&&(!filt.free||p.fee==='no')&&(!filt.clean||isClean(p))&&(!filt.com||!!coms[key(p)])}
 function visible(){return all.filter(pass)}
 
 function render(){
@@ -138,12 +173,59 @@ function val(v,map){if(v==null)return '<span class="unk">Sin datos</span>';const
 const SINO={yes:['Sí','yes'],limited:['Parcial','yes'],no:['No','no']};
 
 const sheet=document.getElementById('sheet'), sc=document.getElementById('sc');
+const BRUSH=on=>`<svg viewBox="0 0 24 24"><path d="M14.2 3.2l1.6 1.6-6.1 6.1-1.6-1.6z" fill="${on?'#8a5a2b':'#c9ced4'}"/><ellipse cx="7" cy="16" rx="4.6" ry="4" transform="rotate(-45 7 16)" fill="${on?'#0b5fa5':'#dde2e7'}"/><path d="M3.6 19.2l-1.4 1.4M5.3 20.6l-.9 1.6M2.6 17.6l-1.5.8" stroke="${on?'#0b5fa5':'#dde2e7'}" stroke-width="1.6" stroke-linecap="round"/><path d="M8.4 10.6l5-5.2" stroke="${on?'#8a5a2b':'#c9ced4'}" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+const brushes=n=>`<span class="esc" aria-label="${n} de 5 escobillas">${[1,2,3,4,5].map(i=>BRUSH(i<=Math.round(n))).join('')}</span>`;
+const fdate=f=>{try{return new Date(f).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'})}catch(e){return ''}};
+function comHTML(p){
+  const list=coms[key(p)]||[], rated=list.filter(c=>c.n>0);
+  const avg=rated.length?rated.reduce((a,c)=>a+c.n,0)/rated.length:0;
+  return `<h3>Valoraciones${list.length?' ('+list.length+')':''}</h3>
+   ${rated.length?`<div class="avg">${brushes(avg)} <b>${avg.toFixed(1).replace('.',',')}</b> de 5</div>`:''}
+   ${list.length?list.map(c=>`<div class="cm"><div class="h"><span>${esc(c.a||'Anónimo')}</span><span>${esc(fdate(c.f))}</span></div>${c.n?brushes(c.n):''}${c.t?`<p>${esc(c.t)}</p>`:''}${c.al?'<span class="tag">Dice que es de autolimpieza</span>':''}</div>`).join(''):'<div class="unk">Aún no hay valoraciones. ¡Sé el primero!</div>'}
+   <h3>Valora este baño</h3>
+   <form id="cform"><div class="rate" role="radiogroup" aria-label="Escobillas">${[1,2,3,4,5].map(i=>`<button type="button" data-n="${i}" aria-label="${i} escobillas">${BRUSH(false)}</button>`).join('')}</div>
+   <textarea id="ct" maxlength="500" placeholder="Cuenta cómo estaba (limpieza, papel, jabón…)"></textarea>
+   <input id="ca" type="text" maxlength="40" placeholder="Tu nombre (opcional)">
+   <label class="ck"><input id="cal" type="checkbox">Es de autolimpieza</label>
+   <button type="submit">Publicar valoración</button></form>`;
+}
+function bindForm(p){
+  const f=document.getElementById('cform'); if(!f)return; let nota=0;
+  try{document.getElementById('ca').value=localStorage.getItem('bk_autor')||''}catch(e){}
+  const btns=[...f.querySelectorAll('.rate button')];
+  const paint=()=>btns.forEach((b,i)=>{b.innerHTML=BRUSH(i<nota);b.setAttribute('aria-pressed',i<nota)});
+  btns.forEach(b=>b.onclick=()=>{nota=+b.dataset.n;paint()});
+  f.onsubmit=async e=>{
+    e.preventDefault();
+    const t=document.getElementById('ct').value.trim(), a=document.getElementById('ca').value.trim(), al=document.getElementById('cal').checked;
+    if(!nota&&t.length<2){msg('Elige las escobillas o escribe un comentario');return}
+    const sb=f.querySelector('[type=submit]'); sb.disabled=true; sb.textContent='Enviando…';
+    try{localStorage.setItem('bk_autor',a)}catch(e){}
+    try{
+      const r=await fetch(API+'bakagao-comentar',{method:'POST',body:new URLSearchParams({wc:key(p),texto:t,autor:a,autolimpieza:al,nota})});
+      const j=await r.json(); if(!j.ok)throw 0;
+      (coms[key(p)]=coms[key(p)]||[]).unshift({wc:key(p),t,a,al,n:nota,f:j.f||new Date().toISOString()});
+      saveComs(); render(); show(p); msg('¡Gracias por tu valoración!');
+    }catch(err){sb.disabled=false;sb.textContent='Publicar valoración';msg('No se pudo enviar. Comprueba la conexión.',5000)}
+  };
+}
+function saveComs(){try{localStorage.setItem(CCACHE,JSON.stringify(coms))}catch(e){}}
+async function loadComs(){
+  try{coms=JSON.parse(localStorage.getItem(CCACHE))||{}}catch(e){coms={}}
+  try{
+    const r=await fetch(API+'bakagao-comentarios',{cache:'no-store'}); const j=await r.json();
+    const m={}; for(const c of (j.c||[])) (m[c.wc]=m[c.wc]||[]).push(c);
+    coms=m; saveComs();
+  }catch(e){}
+  render();
+}
 function show(p){
   const sexo=p.unisex==='yes'?'Unisex':[p.female==='yes'&&'Mujeres',p.male==='yes'&&'Hombres'].filter(Boolean).join(' y ');
   const d=me?fmtD(dist(me,p))+' de ti':'';
   const rows=[
     ['Cambiador bebé',val(p.baby,SINO)],
     ['Silla de ruedas',val(p.wc,SINO)],
+    ['Autolimpieza',isClean(p)?'<span class="yes">Sí</span>':val(null,{})],
     ['Precio',p.fee==null?val(null,{}):p.fee==='no'?'<span class="yes">Gratuito</span>':'De pago'+(p.charge?' · '+esc(p.charge):'')],
     ['Horario',p.hours?esc(p.hours.replace(/Mo/g,'L').replace(/Tu/g,'M').replace(/We/g,'X').replace(/Th/g,'J').replace(/Fr/g,'V').replace(/Sa/g,'S').replace(/Su/g,'D').replace(/PH/g,'Festivos').replace(/off/g,'cerrado').replace('24/7','24 horas')):val(null,{})],
     sexo&&['Para',esc(sexo)],
@@ -155,17 +237,30 @@ function show(p){
   sc.innerHTML=`<h2>${esc(p.name||'Baño público')}</h2><div class="sub">${esc([p.desc,d].filter(Boolean).join(' · '))||'&nbsp;'}</div>
    <div class="rows">${rows.map(r=>`<div class="row"><b>${r[0]}</b><span>${r[1]}</span></div>`).join('')}</div>
    <div class="btns"><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=walking">Cómo llegar</a>
-   <a class="btn sec" target="_blank" rel="noopener" href="https://www.openstreetmap.org/${p.id}">Ver o corregir datos</a></div>`;
+   <a class="btn sec" target="_blank" rel="noopener" href="https://www.openstreetmap.org/${p.id}">Ver o corregir datos</a></div>
+   <div id="cbox">${comHTML(p)}</div>`;
+  bindForm(p);
   sheet.classList.add('open');
 }
 function hide(){sheet.classList.remove('open')}
 document.getElementById('close').onclick=hide;
 map.on('click',hide);
-window.onBack=()=>{if(resEl&&resEl.style.display==='block'){resEl.style.display='none';return true}if(sheet.classList.contains('open')){hide();return true}return false};
+window.onBack=()=>{if(fp.classList.contains('open')){closeF();return true}if(resEl&&resEl.style.display==='block'){resEl.style.display='none';return true}if(sheet.classList.contains('open')){hide();return true}return false};
 
-for(const b of document.querySelectorAll('.chip')) b.onclick=()=>{
-  const f=b.dataset.f; filt[f]=!filt[f]; b.setAttribute('aria-pressed',filt[f]); render(); hide();
-};
+const fp=document.getElementById('fpanel'), fb=document.getElementById('fbtn'), fsum=document.getElementById('fsum');
+const FN={free:'Gratuito',baby:'Cambiador',wc:'Minusválidos',clean:'Autolimpieza',com:'Con valoraciones'};
+function applyF(){
+  for(const c of fp.querySelectorAll('input'))filt[c.dataset.f]=c.checked;
+  const on=Object.keys(filt).filter(k=>filt[k]);
+  fb.classList.toggle('on',on.length>0); fb.lastChild.textContent=on.length?`Filtros (${on.length})`:'Filtros';
+  fsum.textContent=on.map(k=>FN[k]).join(' · '); render();
+}
+const closeF=()=>{fp.classList.remove('open');fb.setAttribute('aria-expanded','false')};
+fb.onclick=()=>{const o=!fp.classList.contains('open');fp.classList.toggle('open',o);fb.setAttribute('aria-expanded',o);hide()};
+fp.addEventListener('change',applyF);
+document.getElementById('fok').onclick=closeF;
+document.getElementById('fclear').onclick=()=>{for(const c of fp.querySelectorAll('input'))c.checked=false;applyF()};
+map.on('click',closeF);
 
 function locate(cb,quiet){
   if(!navigator.geolocation){msg('Este móvil no permite la ubicación');return}
@@ -255,7 +350,7 @@ resEl.onclick=e=>{const b=e.target.closest('button[data-i]');if(b)goTo(found[+b.
 qEl.addEventListener('input',()=>{if(!qEl.value)resEl.style.display='none'});
 map.on('movestart',()=>{resEl.style.display='none'});
 document.getElementById('bRef').onclick=refresh;
-load().then(()=>locate(()=>map.setView([me.lat,me.lon],14),true));
+load().then(()=>loadComs()).then(()=>locate(()=>map.setView([me.lat,me.lon],14),true));
 }
 </script>
 </body>

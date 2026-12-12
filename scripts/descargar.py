@@ -7,7 +7,7 @@ SERVERS = ["https://overpass-api.de/api/interpreter","https://maps.mail.ru/osm/t
            "https://overpass.private.coffee/api/interpreter"]
 KEEP = {"name","description","wheelchair","toilets:wheelchair","changing_table","diaper","diaper:female","diaper:male",
         "changing_table:location","fee","charge","opening_hours","unisex","male","female","operator","location",
-        "toilets:position","level","access","addr:street","addr:housenumber"}
+        "toilets:position","level","access","addr:street","addr:housenumber","brand","self_cleaning","toilets:self_cleaning"}
 UA = "BanosEspana/2.0 (github.com/jiasamsung1-art/Ruta-del-BaKagao)"
 
 def query(code):
