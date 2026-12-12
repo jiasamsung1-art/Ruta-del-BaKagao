@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Baños Navarra</title>
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="MarkerCluster.css">
+<link rel="stylesheet" href="MarkerCluster.Default.css">
+<style>
+:root{--blue:#0b5fa5;--ink:#16202b;--muted:#5b6672;--bg:#fff;--baby:#e2557d;--acc:#1b8f5a;--both:#7b3fbf;--none:#6b7785}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+#top{position:fixed;top:0;left:0;right:0;z-index:1000;background:var(--blue);color:#fff;padding:10px 12px 8px;box-shadow:0 2px 8px #0003}
+#top h1{margin:0;font-size:19px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#count{font-size:13px;font-weight:500;opacity:.9}
+#chips{display:flex;gap:8px;overflow-x:auto;padding-top:8px;scrollbar-width:none}
+#chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:2px solid #ffffff99;background:transparent;color:#fff;border-radius:20px;padding:7px 13px;font-size:15px;font-weight:600;min-height:40px;display:flex;align-items:center;gap:6px}
+.chip .dot{width:11px;height:11px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed=true]{background:#fff;color:var(--blue);border-color:#fff}
+#map{position:fixed;left:0;right:0;bottom:0;top:var(--th,104px)}
+.fab{position:fixed;right:14px;z-index:1000;border:0;border-radius:28px;background:#fff;color:var(--blue);box-shadow:0 2px 10px #0004;font-size:15px;font-weight:700;min-height:50px;padding:0 18px;display:flex;align-items:center;gap:8px}
+#bNear{bottom:24px;background:var(--blue);color:#fff}
+#bLoc{bottom:86px}
+#bRef{bottom:148px;padding:0 15px}
+.fab svg{width:22px;height:22px}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:1100;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -4px 20px #0003;padding:14px 18px 22px;max-height:70%;overflow:auto;transform:translateY(105%);transition:transform .25s}
+#sheet.open{transform:none}
+#sheet h2{margin:2px 34px 4px 0;font-size:20px}
+#sheet .sub{color:var(--muted);font-size:14px;margin-bottom:10px}
+#close{position:absolute;top:10px;right:10px;border:0;background:#eef1f4;border-radius:50%;width:38px;height:38px;font-size:22px;line-height:1;color:var(--ink)}
+.rows{display:grid;gap:7px;margin:8px 0 14px}
+.row{display:flex;gap:10px;align-items:flex-start;font-size:16px}
+.row b{min-width:118px;font-weight:600;color:var(--muted)}
+.yes{color:var(--acc);font-weight:700}.no{color:#b3261e;font-weight:700}.unk{color:var(--muted)}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{flex:1 1 140px;text-align:center;text-decoration:none;border-radius:12px;padding:13px 10px;font-weight:700;font-size:16px;background:var(--blue);color:#fff}
+.btn.sec{background:#eef1f4;color:var(--ink)}
+#msg{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--th,104px) + 12px);z-index:1050;background:#16202bee;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;max-width:90%;text-align:center;display:none}
+.pin{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);border:2px solid #fff;box-shadow:0 1px 4px #0006;display:flex;align-items:center;justify-content:center}
+.pin span{transform:rotate(45deg);color:#fff;font:700 11px system-ui}
+.me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px #1a73e844}
+.leaflet-control-attribution{font-size:10px}
+</style>
+</head>
+<body>
+<div id="top">
+  <h1>Baños públicos de Navarra <span id="count">Cargando…</span></h1>
+  <div id="chips">
+    <button class="chip" data-f="baby" aria-pressed="false" style="--c:var(--baby)"><i class="dot"></i>Cambiador bebé</button>
+    <button class="chip" data-f="wc" aria-pressed="false" style="--c:var(--acc)"><i class="dot"></i>Accesible silla de ruedas</button>
+    <button class="chip" data-f="free" aria-pressed="false" style="--c:#fff"><i class="dot"></i>Gratuito</button>
+  </div>
+</div>
+<div id="map"></div>
+<div id="msg"></div>
+<button class="fab" id="bRef" aria-label="Actualizar datos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+<button class="fab" id="bLoc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Mi ubicación</button>
+<button class="fab" id="bNear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Baño más cercano</button>
+<div id="sheet" role="dialog"><button id="close" aria-label="Cerrar">×</button><div id="sc"></div></div>
+
+<script src="leaflet.js"></script>
+<script src="leaflet.markercluster.js"></script>
+<script>
+{
+const CACHE='bn_cache_v1', MAXAGE=7*864e5;
+const SERVERS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const Q='[out:json][timeout:90];area["ISO3166-2"="ES-NA"]->.a;(node["amenity"="toilets"](area.a);way["amenity"="toilets"](area.a);relation["amenity"="toilets"](area.a););out center tags;';
+const filt={baby:false,wc:false,free:false};
+let all=[], me=null, meMarker=null;
+
+const top=document.getElementById('top');
+const setTh=()=>document.documentElement.style.setProperty('--th',top.offsetHeight+'px');
+setTh(); addEventListener('resize',setTh);
+
+const map=L.map('map',{zoomControl:false}).setView([42.8125,-1.6458],14);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap · © CARTO'}).addTo(map);
+setTimeout(()=>map.invalidateSize(),200);
+const cluster=L.markerClusterGroup({maxClusterRadius:45,showCoverageOnHover:false});
+map.addLayer(cluster);
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const msgEl=document.getElementById('msg'); let mt;
+function msg(t,ms=3500){msgEl.textContent=t;msgEl.style.display='block';clearTimeout(mt);if(ms)mt=setTimeout(()=>msgEl.style.display='none',ms)}
+
+function parse(el){
+  const t=el.tags||{};
+  if(t.access==='private'||t.access==='no')return null;
+  const lat=el.lat??el.center?.lat, lon=el.lon??el.center?.lon;
+  if(lat==null)return null;
+  const yn=v=>v==null?null:(/^(yes|limited|designated)/.test(v)?(v.startsWith('limited')?'limited':'yes'):(v==='no'?'no':null));
+  const baby=yn(t.changing_table)??yn(t.diaper)??(t['diaper:female']==='yes'||t['diaper:male']==='yes'||t['changing_table:location']?'yes':null);
+  const wc=yn(t['toilets:wheelchair'])??yn(t.wheelchair);
+  const fee=t.fee==null?null:(t.fee==='no'?'no':'yes');
+  return {id:el.type+'/'+el.id,lat,lon,name:t.name||t.description||'',baby,wc,fee,charge:t.charge,hours:t.opening_hours,
+    unisex:t.unisex,male:t.male,female:t.female,operator:t.operator,loc:t.location||t['toilets:position'],level:t.level,
+    desc:t.name&&t.description?t.description:'',access:t.access,addr:[t['addr:street'],t['addr:housenumber']].filter(Boolean).join(' ')};
+}
+
+function color(p){return p.baby==='yes'&&p.wc&&p.wc!=='no'?'var(--both)':p.baby==='yes'?'var(--baby)':p.wc&&p.wc!=='no'?'var(--acc)':'var(--none)'}
+function letters(p){return (p.wc&&p.wc!=='no'?'S':'')+(p.baby==='yes'?'B':'')||'WC'}
+function icon(p){return L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,26],html:`<div class="pin" style="--c:${color(p)}"><span>${letters(p)}</span></div>`})}
+
+function pass(p){return (!filt.baby||p.baby==='yes')&&(!filt.wc||(p.wc&&p.wc!=='no'))&&(!filt.free||p.fee==='no')}
+function visible(){return all.filter(pass)}
+
+function render(){
+  cluster.clearLayers();
+  const v=visible();
+  cluster.addLayers(v.map(p=>L.marker([p.lat,p.lon],{icon:icon(p)}).on('click',()=>show(p))));
+  document.getElementById('count').textContent=v.length+(v.length===1?' baño':' baños');
+}
+
+function dist(a,b){const R=6371e3,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r;
+  const x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+const fmtD=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(m<10000?1:0).replace('.',',')+' km';
+
+function val(v,map){if(v==null)return '<span class="unk">Sin datos</span>';const o=map[v];return o?`<span class="${o[1]}">${o[0]}</span>`:esc(v)}
+const SINO={yes:['Sí','yes'],limited:['Parcial','yes'],no:['No','no']};
+
+const sheet=document.getElementById('sheet'), sc=document.getElementById('sc');
+function show(p){
+  const sexo=p.unisex==='yes'?'Unisex':[p.female==='yes'&&'Mujeres',p.male==='yes'&&'Hombres'].filter(Boolean).join(' y ');
+  const d=me?fmtD(dist(me,p))+' de ti':'';
+  const rows=[
+    ['Cambiador bebé',val(p.baby,SINO)],
+    ['Silla de ruedas',val(p.wc,SINO)],
+    ['Precio',p.fee==null?val(null,{}):p.fee==='no'?'<span class="yes">Gratuito</span>':'De pago'+(p.charge?' · '+esc(p.charge):'')],
+    ['Horario',p.hours?esc(p.hours.replace(/Mo/g,'L').replace(/Tu/g,'M').replace(/We/g,'X').replace(/Th/g,'J').replace(/Fr/g,'V').replace(/Sa/g,'S').replace(/Su/g,'D').replace(/PH/g,'Festivos').replace(/off/g,'cerrado').replace('24/7','24 horas')):val(null,{})],
+    sexo&&['Para',esc(sexo)],
+    p.loc&&['Ubicación',esc({underground:'Subterráneo',indoor:'Interior',outdoor:'Exterior',inside:'Interior',outside:'Exterior'}[p.loc]||p.loc)],
+    p.operator&&['Gestiona',esc(p.operator)],
+    p.access==='customers'&&['Acceso','Solo clientes'],
+    p.addr&&['Dirección',esc(p.addr)],
+  ].filter(Boolean);
+  sc.innerHTML=`<h2>${esc(p.name||'Baño público')}</h2><div class="sub">${esc([p.desc,d].filter(Boolean).join(' · '))||'&nbsp;'}</div>
+   <div class="rows">${rows.map(r=>`<div class="row"><b>${r[0]}</b><span>${r[1]}</span></div>`).join('')}</div>
+   <div class="btns"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=walking">Cómo llegar</a>
+   <a class="btn sec" href="https://www.openstreetmap.org/${p.id}">Ver o corregir datos</a></div>`;
+  sheet.classList.add('open');
+}
+function hide(){sheet.classList.remove('open')}
+document.getElementById('close').onclick=hide;
+map.on('click',hide);
+window.onBack=()=>{if(sheet.classList.contains('open')){hide();return true}return false};
+
+for(const b of document.querySelectorAll('.chip')) b.onclick=()=>{
+  const f=b.dataset.f; filt[f]=!filt[f]; b.setAttribute('aria-pressed',filt[f]); render(); hide();
+};
+
+function locate(cb){
+  if(!navigator.geolocation){msg('Este móvil no permite la ubicación');return}
+  msg('Buscando tu ubicación…',0);
+  navigator.geolocation.getCurrentPosition(pos=>{
+    me={lat:pos.coords.latitude,lon:pos.coords.longitude};
+    msgEl.style.display='none';
+    const ic=L.divIcon({className:'',iconSize:[18,18],iconAnchor:[9,9],html:'<div class="me"></div>'});
+    if(meMarker)meMarker.setLatLng([me.lat,me.lon]);else meMarker=L.marker([me.lat,me.lon],{icon:ic,interactive:false,zIndexOffset:1000}).addTo(map);
+    cb&&cb();
+  },err=>msg(err.code===1?'Sin permiso de ubicación. Actívalo en los ajustes de la app.':'No se pudo obtener la ubicación'),{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+}
+document.getElementById('bLoc').onclick=()=>locate(()=>map.setView([me.lat,me.lon],16));
+document.getElementById('bNear').onclick=()=>locate(()=>{
+  const v=visible(); if(!v.length){msg('No hay baños con esos filtros');return}
+  let best=v[0],bd=Infinity; for(const p of v){const d=dist(me,p);if(d<bd){bd=d;best=p}}
+  map.fitBounds(L.latLngBounds([[me.lat,me.lon],[best.lat,best.lon]]).pad(0.35),{maxZoom:17});
+  show(best);
+});
+
+async function download(){
+  for(const url of SERVERS){
+    try{
+      const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(Q)});
+      if(!r.ok)continue;
+      const j=await r.json();
+      const items=j.elements.map(parse).filter(Boolean);
+      if(items.length)return items;
+    }catch(e){}
+  }
+  throw new Error('sin datos');
+}
+async function refresh(force){
+  let c=null; try{c=JSON.parse(localStorage.getItem(CACHE))}catch(e){}
+  if(c&&c.items){all=c.items;render()}
+  if(!force&&c&&Date.now()-c.t<MAXAGE)return;
+  msg('Descargando baños de Navarra…',0);
+  try{
+    all=await download(); render();
+    try{localStorage.setItem(CACHE,JSON.stringify({t:Date.now(),items:all}))}catch(e){}
+    msg(all.length+' baños cargados');
+  }catch(e){
+    msg(all.length?'Sin conexión: se muestran los datos guardados':'No se pudieron descargar los datos. Comprueba la conexión y pulsa actualizar.',6000);
+    if(!all.length)document.getElementById('count').textContent='Sin datos';
+  }
+}
+document.getElementById('bRef').onclick=()=>refresh(true);
+refresh(false);
+}
+</script>
+</body>
+</html>
