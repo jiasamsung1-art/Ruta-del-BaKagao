@@ -47,9 +47,6 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Descargar datos de baños
-        timeout-minutes: 40
-        run: python3 scripts/descargar.py
       - uses: actions/configure-pages@v5
         with:
           enablement: true
