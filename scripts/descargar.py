@@ -33,27 +33,34 @@ def query(code, filtros):
 
 def descargar(fichero, filtros):
     out = os.path.join(DIR, fichero)
-    rows, vistos, ts = [], set(), ""
+    nuevos, ts, fallos = {}, "", []
     for code in REGIONES:
         d = query(code, filtros)
         if d is None:
-            print(f"AVISO: no se pudo descargar {code} para {fichero}. Se mantienen los datos guardados.")
-            return
+            fallos.append(code); print(f"AVISO: no se pudo descargar {code} para {fichero}", flush=True); continue
         ts = d.get("osm3s", {}).get("timestamp_osm_base", ts)
         n = 0
         for e in d.get("elements", []):
             key = e["type"][0] + str(e["id"])
             lat = e.get("lat", e.get("center", {}).get("lat")); lon = e.get("lon", e.get("center", {}).get("lon"))
             t = e.get("tags", {})
-            if key in vistos or lat is None or t.get("access") in ("private", "no"): continue
-            vistos.add(key); n += 1
-            rows.append([key, round(lat, 5), round(lon, 5), {k: v for k, v in t.items() if k in KEEP}])
+            if key in nuevos or lat is None or t.get("access") in ("private", "no"): continue
+            nuevos[key] = [key, round(lat, 5), round(lon, 5), {k: v for k, v in t.items() if k in KEEP}]; n += 1
         print(f"{fichero} {code}: {n}", flush=True)
         time.sleep(5)
-    if len(rows) < MINIMO[fichero]:
-        print(f"AVISO: muy pocos datos para {fichero} ({len(rows)}); se mantienen los guardados"); return
-    json.dump({"t": ts, "e": rows}, open(out, "w"), ensure_ascii=False, separators=(",", ":"))
-    print(f"OK: {len(rows)} elementos en {fichero}")
+    viejos = {}
+    if os.path.exists(out):
+        try: viejos = {r[0]: r for r in json.load(open(out)).get("e", [])}
+        except Exception: viejos = {}
+    if fallos:
+        filas = list({**viejos, **nuevos}.values())
+        print(f"Faltan {len(fallos)} comunidades ({', '.join(fallos)}): se combinan {len(nuevos)} nuevos con {len(viejos)} guardados")
+    else:
+        filas = list(nuevos.values())
+    if len(filas) < MINIMO[fichero] and len(viejos) >= len(filas):
+        print(f"AVISO: muy pocos datos para {fichero} ({len(filas)}); se mantienen los guardados"); return
+    json.dump({"t": ts or "", "e": filas}, open(out, "w"), ensure_ascii=False, separators=(",", ":"))
+    print(f"OK: {len(filas)} elementos en {fichero}")
 
 for fichero, filtros in TIPOS.items():
     descargar(fichero, filtros)
