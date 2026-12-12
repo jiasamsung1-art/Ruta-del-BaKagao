@@ -23,18 +23,18 @@ jobs:
       - name: Compilar
         run: gradle assembleDebug --no-daemon
       - name: Renombrar APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk BanosEspana.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk RutaDelBaKagao.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: BanosEspana
-          path: BanosEspana.apk
+          name: RutaDelBaKagao
+          path: RutaDelBaKagao.apk
       - name: Publicar en Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.1.${{ github.run_number }}
-          name: Baños de España v2.1.${{ github.run_number }}
-          body: Descarga BanosEspana.apk en el móvil e instálala.
-          files: BanosEspana.apk
+          tag_name: v2.2.${{ github.run_number }}
+          name: Ruta del BaKagao v2.2.${{ github.run_number }}
+          body: Descarga RutaDelBaKagao.apk en el móvil e instálala.
+          files: RutaDelBaKagao.apk
 
   web:
     runs-on: ubuntu-latest
