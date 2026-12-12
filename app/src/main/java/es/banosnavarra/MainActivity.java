@@ -39,6 +39,8 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setGeolocationEnabled(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        int zoom = Math.round(getResources().getConfiguration().fontScale * 100f);
+        s.setTextZoom(Math.max(85, Math.min(zoom, 112)));
         s.setUserAgentString(s.getUserAgentString() + " BanosEspana/2.0");
 
         web.setWebViewClient(new WebViewClient() {
