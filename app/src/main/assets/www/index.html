@@ -20,6 +20,16 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
 #top{position:fixed;top:0;left:0;right:0;z-index:1000;background:var(--blue);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;box-shadow:0 2px 8px #0003}
+#top h1{position:relative;}
+#mbtn{border:0;background:transparent;color:#fff;font:inherit;font-weight:700;font-size:19px;display:flex;align-items:center;gap:4px;padding:4px 0;min-height:40px}
+#mbtn svg{width:20px;height:20px}
+#mmenu{position:absolute;left:0;top:100%;margin-top:4px;background:#fff;border-radius:14px;box-shadow:0 8px 24px #0005;padding:6px;display:none;z-index:1300;min-width:270px}
+#mmenu.open{display:block}
+#mmenu button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:#fff;color:var(--ink);text-align:left;padding:10px;border-radius:10px;min-height:56px;font-size:16px}
+#mmenu button[aria-current=true]{background:#eef4fb}
+#mmenu small{display:block;color:var(--muted);font-size:13px;font-weight:400}
+.mi{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font:700 12px system-ui;font-style:normal;flex:none}.mi svg{width:24px;height:24px}
+.pin svg{transform:rotate(45deg);width:15px;height:15px}
 #top h1{margin:0;font-size:19px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #count{font-size:13px;font-weight:500;opacity:.9}
 #fbar{display:flex;gap:8px;align-items:center;margin-top:8px;position:relative}
@@ -87,34 +97,43 @@ html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,Roboto,sans
 </head>
 <body>
 <div id="top">
-  <h1>Ruta del BaKagao <span id="count">Cargando…</span></h1>
+  <h1><button id="mbtn" type="button" aria-expanded="false"><span id="mtitle">Ruta del BaKagao</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button> <span id="count">Cargando…</span>
+  <div id="mmenu" role="menu">
+   <button type="button" data-m="kagao" role="menuitem"><i class="mi" style="background:#0b5fa5">WC</i><span><b>Ruta del BaKagao</b><small>Baños públicos</small></span></button>
+   <button type="button" data-m="guau" role="menuitem"><i class="mi" style="background:#2e7d32"><svg viewBox="0 0 24 24" fill="#fff"><ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="6" cy="10" r="2.2"/><circle cx="10" cy="6.5" r="2.2"/><circle cx="14" cy="6.5" r="2.2"/><circle cx="18" cy="10" r="2.2"/></svg></i><span><b>Ruta del BaKaGuau</b><small>Pipicanes para perros</small></span></button>
+  </div></h1>
   <form id="sf" role="search"><input id="q" type="search" enterkeyhint="search" placeholder="Buscar localidad (ej. Estella)" autocomplete="off"><button id="sb" type="submit">Buscar</button><div id="res"></div></form>
   <div id="fbar"><button id="fbtn" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M3 5h18M6 12h12M10 19h4"/></svg>Filtros</button><span id="fsum"></span>
    <div id="fpanel">
-    <h3>Mostrar solo baños…</h3>
-    <label><input type="checkbox" data-f="free">Gratuito</label>
-    <label><input type="checkbox" data-f="baby">Cambiador de bebés<i class="sw" style="--c:var(--baby)"></i></label>
-    <label><input type="checkbox" data-f="wc">Minusválidos<i class="sw" style="--c:var(--acc)"></i></label>
-    <label><input type="checkbox" data-f="clean">Autolimpieza</label>
-    <label><input type="checkbox" data-f="com">Con valoraciones<i class="sw" style="--c:#e02020"></i></label>
-    <div class="acts"><button id="fclear" type="button">Quitar filtros</button><button id="fok" type="button">Ver baños</button></div>
+    <div id="fopts"></div>
+    <div class="acts"><button id="fclear" type="button">Quitar filtros</button><button id="fok" type="button">Ver resultados</button></div>
    </div></div>
 </div>
 <div id="map"></div>
 <div id="msg"></div>
 <button class="fab" id="bRef" aria-label="Actualizar datos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
 <button class="fab" id="bLoc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Mi ubicación</button>
-<button class="fab" id="bNear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Baño más cercano</button>
+<button class="fab" id="bNear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><span id="nearTxt">Baño más cercano</span></button>
 <div id="sheet" role="dialog"><button id="close" aria-label="Cerrar">×</button><div id="sc"></div></div>
 
 <script src="leaflet.js"></script>
 <script src="leaflet.markercluster.js"></script>
 <script>
 {
-const CACHE='be_upd_v2';
+const PAW='<svg viewBox="0 0 24 24" fill="#fff"><ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="6" cy="10" r="2.2"/><circle cx="10" cy="6.5" r="2.2"/><circle cx="14" cy="6.5" r="2.2"/><circle cx="18" cy="10" r="2.2"/></svg>';
+const MODES={
+ kagao:{title:'Ruta del BaKagao',file:'data.json',q:['["amenity"="toilets"]'],one:'baño',many:'baños',near:'Baño más cercano',color:'#0b5fa5',hash:'#bakagao',
+   filters:[['free','Gratuito'],['baby','Cambiador de bebés','var(--baby)'],['wc','Minusválidos','var(--acc)'],['clean','Autolimpieza'],['com','Con valoraciones','#e02020']]},
+ guau:{title:'Ruta del BaKaGuau',file:'dogs.json',q:['["leisure"="dog_park"]','["amenity"="dog_toilet"]'],one:'pipicán',many:'pipicanes',near:'Pipicán más cercano',color:'#2e7d32',hash:'#bakaguau',
+   filters:[['fenced','Vallado'],['water','Fuente de agua'],['lit','Iluminado'],['com','Con valoraciones','#e02020']]}
+};
+let mode='kagao';
+try{mode=location.hash==='#bakaguau'?'guau':location.hash==='#bakagao'?'kagao':(localStorage.getItem('bk_mode')==='guau'?'guau':'kagao')}catch(e){}
+const M=()=>MODES[mode];
+const CACHE='be_upd_v3_';
 const SERVERS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
-const Q=b=>`[out:json][timeout:60];(node["amenity"="toilets"](${b});way["amenity"="toilets"](${b});relation["amenity"="toilets"](${b}););out center tags;`;
-const filt={baby:false,wc:false,free:false,clean:false,com:false};
+const Q=b=>`[out:json][timeout:60];(${M().q.map(f=>['node','way','relation'].map(t=>`${t}${f}(${b});`).join('')).join('')});out center tags;`;
+let filt={};
 const API='https://n8n.proyectosgu.com/webhook/', CCACHE='bk_coms_v1';
 let coms={};
 const key=p=>p.id[0]+p.id.split('/')[1];
@@ -137,6 +156,7 @@ const msgEl=document.getElementById('msg'); let mt;
 function msg(t,ms=3500){msgEl.textContent=t;msgEl.style.display='block';clearTimeout(mt);if(ms)mt=setTimeout(()=>msgEl.style.display='none',ms)}
 
 function parse(el){
+  if(mode==='guau')return parseDog(el);
   const t=el.tags||{};
   if(t.access==='private'||t.access==='no')return null;
   const lat=el.lat??el.center?.lat, lon=el.lon??el.center?.lon;
@@ -150,19 +170,29 @@ function parse(el){
     desc:t.name&&t.description?t.description:'',clean:/self.?clean|autolimp|sanisette|jcdecaux/i.test([t.name,t.operator,t.description,t.brand,t['toilets:self_cleaning'],t.self_cleaning].join(' '))||t.self_cleaning==='yes'||t['toilets:self_cleaning']==='yes',access:t.access,addr:[t['addr:street'],t['addr:housenumber']].filter(Boolean).join(' ')};
 }
 
-function color(p){return p.baby==='yes'&&p.wc&&p.wc!=='no'?'var(--both)':p.baby==='yes'?'var(--baby)':p.wc&&p.wc!=='no'?'var(--acc)':'var(--none)'}
+function parseDog(el){
+  const t=el.tags||{};
+  if(t.access==='private'||t.access==='no')return null;
+  const lat=el.lat??el.center?.lat, lon=el.lon??el.center?.lon;
+  if(lat==null)return null;
+  const b=v=>v==null?null:(v==='no'?'no':'yes');
+  return {id:el.type+'/'+el.id,lat,lon,kind:t.amenity==='dog_toilet'?'toilet':'park',name:t.name||'',desc:t.description||'',
+    fenced:t.barrier==='fence'||t.fenced==='yes'?'yes':t.fenced==='no'?'no':null,water:b(t.drinking_water),lit:b(t.lit),
+    surface:t.surface,hours:t.opening_hours,operator:t.operator,bags:t.vending&&/excrement|bag/.test(t.vending)?'yes':null,bin:b(t.waste_basket)};
+}
+function color(p){if(mode==='guau')return coms[key(p)]?'#1b5e20':'#2e7d32';return p.baby==='yes'&&p.wc&&p.wc!=='no'?'var(--both)':p.baby==='yes'?'var(--baby)':p.wc&&p.wc!=='no'?'var(--acc)':'var(--none)'}
 function letters(p){return (p.wc&&p.wc!=='no'?'S':'')+(p.baby==='yes'?'B':'')||'WC'}
-function icon(p){return L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,26],html:`<div class="pin" style="--c:${color(p)}"><span>${letters(p)}</span>${coms[key(p)]?'<i class="cdot"></i>':''}</div>`})}
+function icon(p){return L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,26],html:`<div class="pin" style="--c:${color(p)}">${mode==='guau'?PAW:`<span>${letters(p)}</span>`}${coms[key(p)]?'<i class="cdot"></i>':''}</div>`})}
 const isClean=p=>p.clean||(coms[key(p)]||[]).some(c=>c.al);
 
-function pass(p){return (!filt.baby||p.baby==='yes')&&(!filt.wc||(p.wc&&p.wc!=='no'))&&(!filt.free||p.fee==='no')&&(!filt.clean||isClean(p))&&(!filt.com||!!coms[key(p)])}
+function pass(p){if(mode==='guau')return (!filt.fenced||p.fenced==='yes')&&(!filt.water||p.water==='yes')&&(!filt.lit||p.lit==='yes')&&(!filt.com||!!coms[key(p)]);return (!filt.baby||p.baby==='yes')&&(!filt.wc||(p.wc&&p.wc!=='no'))&&(!filt.free||p.fee==='no')&&(!filt.clean||isClean(p))&&(!filt.com||!!coms[key(p)])}
 function visible(){return all.filter(pass)}
 
 function render(){
   cluster.clearLayers();
   const v=visible();
   cluster.addLayers(v.map(p=>L.marker([p.lat,p.lon],{icon:icon(p)}).on('click',()=>show(p))));
-  document.getElementById('count').textContent=v.length+(v.length===1?' baño':' baños');
+  document.getElementById('count').textContent=v.length+' '+(v.length===1?M().one:M().many);
 }
 
 function dist(a,b){const R=6371e3,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r;
@@ -174,7 +204,9 @@ const SINO={yes:['Sí','yes'],limited:['Parcial','yes'],no:['No','no']};
 
 const sheet=document.getElementById('sheet'), sc=document.getElementById('sc');
 const BRUSH=on=>`<svg viewBox="0 0 24 24"><path d="M14.2 3.2l1.6 1.6-6.1 6.1-1.6-1.6z" fill="${on?'#8a5a2b':'#c9ced4'}"/><ellipse cx="7" cy="16" rx="4.6" ry="4" transform="rotate(-45 7 16)" fill="${on?'#0b5fa5':'#dde2e7'}"/><path d="M3.6 19.2l-1.4 1.4M5.3 20.6l-.9 1.6M2.6 17.6l-1.5.8" stroke="${on?'#0b5fa5':'#dde2e7'}" stroke-width="1.6" stroke-linecap="round"/><path d="M8.4 10.6l5-5.2" stroke="${on?'#8a5a2b':'#c9ced4'}" stroke-width="2.4" stroke-linecap="round"/></svg>`;
-const brushes=n=>`<span class="esc" aria-label="${n} de 5 escobillas">${[1,2,3,4,5].map(i=>BRUSH(i<=Math.round(n))).join('')}</span>`;
+const BONE=on=>`<svg viewBox="0 0 24 24"><g fill="${on?'#c08a4a':'#dde2e7'}"><circle cx="5" cy="8.5" r="3"/><circle cx="5" cy="15.5" r="3"/><circle cx="19" cy="8.5" r="3"/><circle cx="19" cy="15.5" r="3"/><rect x="5" y="9.5" width="14" height="5" rx="1.5"/></g></svg>`;
+const ICO=on=>mode==='guau'?BONE(on):BRUSH(on);
+const brushes=n=>`<span class="esc" aria-label="${n} de 5">${[1,2,3,4,5].map(i=>ICO(i<=Math.round(n))).join('')}</span>`;
 const fdate=f=>{try{return new Date(f).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'})}catch(e){return ''}};
 function comHTML(p){
   const list=coms[key(p)]||[], rated=list.filter(c=>c.n>0);
@@ -182,22 +214,22 @@ function comHTML(p){
   return `<h3>Valoraciones${list.length?' ('+list.length+')':''}</h3>
    ${rated.length?`<div class="avg">${brushes(avg)} <b>${avg.toFixed(1).replace('.',',')}</b> de 5</div>`:''}
    ${list.length?list.map(c=>`<div class="cm"><div class="h"><span>${esc(c.a||'Anónimo')}</span><span>${esc(fdate(c.f))}</span></div>${c.n?brushes(c.n):''}${c.t?`<p>${esc(c.t)}</p>`:''}${c.al?'<span class="tag">Dice que es de autolimpieza</span>':''}</div>`).join(''):'<div class="unk">Aún no hay valoraciones. ¡Sé el primero!</div>'}
-   <h3>Valora este baño</h3>
-   <form id="cform"><div class="rate" role="radiogroup" aria-label="Escobillas">${[1,2,3,4,5].map(i=>`<button type="button" data-n="${i}" aria-label="${i} escobillas">${BRUSH(false)}</button>`).join('')}</div>
-   <textarea id="ct" maxlength="500" placeholder="Cuenta cómo estaba (limpieza, papel, jabón…)"></textarea>
+   <h3>Valora este ${mode==='guau'?'pipicán':'baño'}</h3>
+   <form id="cform"><div class="rate" role="radiogroup" aria-label="${mode==='guau'?'Huesos':'Escobillas'}">${[1,2,3,4,5].map(i=>`<button type="button" data-n="${i}" aria-label="${i} ${mode==='guau'?'huesos':'escobillas'}">${ICO(false)}</button>`).join('')}</div>
+   <textarea id="ct" maxlength="500" placeholder="${mode==='guau'?'Cuenta cómo estaba (limpieza, sombra, espacio…)':'Cuenta cómo estaba (limpieza, papel, jabón…)'}"></textarea>
    <input id="ca" type="text" maxlength="40" placeholder="Tu nombre (opcional)">
-   <label class="ck"><input id="cal" type="checkbox">Es de autolimpieza</label>
+   ${mode==='guau'?'':'<label class="ck"><input id="cal" type="checkbox">Es de autolimpieza</label>'}
    <button type="submit">Publicar valoración</button></form>`;
 }
 function bindForm(p){
   const f=document.getElementById('cform'); if(!f)return; let nota=0;
   try{document.getElementById('ca').value=localStorage.getItem('bk_autor')||''}catch(e){}
   const btns=[...f.querySelectorAll('.rate button')];
-  const paint=()=>btns.forEach((b,i)=>{b.innerHTML=BRUSH(i<nota);b.setAttribute('aria-pressed',i<nota)});
+  const paint=()=>btns.forEach((b,i)=>{b.innerHTML=ICO(i<nota);b.setAttribute('aria-pressed',i<nota)});
   btns.forEach(b=>b.onclick=()=>{nota=+b.dataset.n;paint()});
   f.onsubmit=async e=>{
     e.preventDefault();
-    const t=document.getElementById('ct').value.trim(), a=document.getElementById('ca').value.trim(), al=document.getElementById('cal').checked;
+    const t=document.getElementById('ct').value.trim(), a=document.getElementById('ca').value.trim(), al=!!document.getElementById('cal')?.checked;
     if(!nota&&t.length<2){msg('Elige las escobillas o escribe un comentario');return}
     const sb=f.querySelector('[type=submit]'); sb.disabled=true; sb.textContent='Enviando…';
     try{localStorage.setItem('bk_autor',a)}catch(e){}
@@ -220,6 +252,7 @@ async function loadComs(){
   render();
 }
 function show(p){
+  if(mode==='guau')return showDog(p);
   const sexo=p.unisex==='yes'?'Unisex':[p.female==='yes'&&'Mujeres',p.male==='yes'&&'Hombres'].filter(Boolean).join(' y ');
   const d=me?fmtD(dist(me,p))+' de ti':'';
   const rows=[
@@ -242,18 +275,44 @@ function show(p){
   bindForm(p);
   sheet.classList.add('open');
 }
+function showDog(p){
+  const d=me?fmtD(dist(me,p))+' de ti':'';
+  const SUR={grass:'Césped',sand:'Arena',dirt:'Tierra',gravel:'Grava',fine_gravel:'Gravilla',artificial_turf:'Césped artificial',ground:'Tierra',paving_stones:'Adoquín',asphalt:'Asfalto',compacted:'Tierra compactada',woodchips:'Astillas de madera'};
+  const rows=[
+    ['Tipo',p.kind==='toilet'?'Zona para hacer sus necesidades':'Parque para perros'],
+    ['Vallado',val(p.fenced,SINO)],
+    ['Fuente de agua',val(p.water,SINO)],
+    ['Iluminado',val(p.lit,SINO)],
+    p.bags&&['Bolsas','<span class="yes">Dispensador</span>'],
+    p.bin&&['Papelera',val(p.bin,SINO)],
+    p.surface&&['Suelo',esc(SUR[p.surface]||p.surface)],
+    p.hours&&['Horario',esc(p.hours.replace('24/7','24 horas'))],
+    p.operator&&['Gestiona',esc(p.operator)],
+  ].filter(Boolean);
+  sc.innerHTML=`<h2>${esc(p.name||(p.kind==='toilet'?'Pipicán':'Parque canino'))}</h2><div class="sub">${esc([p.desc,d].filter(Boolean).join(' · '))||'&nbsp;'}</div>
+   <div class="rows">${rows.map(r=>`<div class="row"><b>${r[0]}</b><span>${r[1]}</span></div>`).join('')}</div>
+   <div class="btns"><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=walking">Cómo llegar</a>
+   <a class="btn sec" target="_blank" rel="noopener" href="https://www.openstreetmap.org/${p.id}">Ver o corregir datos</a></div>
+   <div id="cbox">${comHTML(p)}</div>`;
+  bindForm(p); sheet.classList.add('open');
+}
 function hide(){sheet.classList.remove('open')}
 document.getElementById('close').onclick=hide;
 map.on('click',hide);
-window.onBack=()=>{if(fp.classList.contains('open')){closeF();return true}if(resEl&&resEl.style.display==='block'){resEl.style.display='none';return true}if(sheet.classList.contains('open')){hide();return true}return false};
+window.onBack=()=>{if(mmenu.classList.contains('open')){closeM();return true}if(fp.classList.contains('open')){closeF();return true}if(resEl&&resEl.style.display==='block'){resEl.style.display='none';return true}if(sheet.classList.contains('open')){hide();return true}return false};
 
 const fp=document.getElementById('fpanel'), fb=document.getElementById('fbtn'), fsum=document.getElementById('fsum');
-const FN={free:'Gratuito',baby:'Cambiador',wc:'Minusválidos',clean:'Autolimpieza',com:'Con valoraciones'};
+const fopts=document.getElementById('fopts');
+function buildF(){
+  filt={}; for(const f of M().filters)filt[f[0]]=false;
+  fopts.innerHTML=`<h3>Mostrar solo ${M().many}…</h3>`+M().filters.map(f=>`<label><input type="checkbox" data-f="${f[0]}">${f[1]}${f[2]?`<i class="sw" style="--c:${f[2]}"></i>`:''}</label>`).join('');
+  fb.classList.remove('on'); fb.lastChild.textContent='Filtros'; fsum.textContent='';
+}
 function applyF(){
   for(const c of fp.querySelectorAll('input'))filt[c.dataset.f]=c.checked;
   const on=Object.keys(filt).filter(k=>filt[k]);
   fb.classList.toggle('on',on.length>0); fb.lastChild.textContent=on.length?`Filtros (${on.length})`:'Filtros';
-  fsum.textContent=on.map(k=>FN[k]).join(' · '); render();
+  fsum.textContent=on.map(k=>M().filters.find(f=>f[0]===k)[1]).join(' · '); render();
 }
 const closeF=()=>{fp.classList.remove('open');fb.setAttribute('aria-expanded','false')};
 fb.onclick=()=>{const o=!fp.classList.contains('open');fp.classList.toggle('open',o);fb.setAttribute('aria-expanded',o);hide()};
@@ -275,7 +334,7 @@ function locate(cb,quiet){
 }
 document.getElementById('bLoc').onclick=()=>locate(()=>map.setView([me.lat,me.lon],16));
 document.getElementById('bNear').onclick=()=>locate(()=>{
-  const v=visible(); if(!v.length){msg('No hay baños con esos filtros');return}
+  const v=visible(); if(!v.length){msg(`No hay ${M().many} con esos filtros`);return}
   let best=v[0],bd=Infinity; for(const p of v){const d=dist(me,p);if(d<bd){bd=d;best=p}}
   map.fitBounds(L.latLngBounds([[me.lat,me.lon],[best.lat,best.lon]]).pad(0.35),{maxZoom:17});
   show(best);
@@ -298,13 +357,13 @@ function merge(base){const m=new Map(base.map(p=>[p.id,p]));for(const k in upd){
   return [...m.values()]}
 let base=[];
 async function load(){
-  try{upd=JSON.parse(localStorage.getItem(CACHE))||{}}catch(e){upd={}}
+  try{upd=JSON.parse(localStorage.getItem(CACHE+mode))||{}}catch(e){upd={}}
   try{
-    const r=await fetch('data.json');const j=await r.json();
+    const r=await fetch(M().file);const j=await r.json();
     base=j.e.map(fromRow).filter(Boolean);
   }catch(e){base=[]}
   all=merge(base); render();
-  if(!all.length){document.getElementById('count').textContent='Sin datos';msg('No hay datos. Acércate a una zona y pulsa actualizar.',6000)}
+  if(!all.length){document.getElementById('count').textContent='Sin datos';msg('Aún no hay datos guardados. Acércate a una zona y pulsa actualizar.',6000)}
 }
 async function refresh(){
   if(map.getZoom()<11){msg('Acércate más en el mapa para actualizar esa zona',4000);return}
@@ -313,8 +372,8 @@ async function refresh(){
   try{
     area.items=await download([area.s,area.w,area.n,area.e].map(x=>x.toFixed(4)).join(','));
     upd[[area.s,area.w].map(x=>x.toFixed(3)).join('_')]=area;
-    try{localStorage.setItem(CACHE,JSON.stringify(upd))}catch(e){}
-    all=merge(base); render(); msg(area.items.length+' baños en esta zona');
+    try{localStorage.setItem(CACHE+mode,JSON.stringify(upd))}catch(e){}
+    all=merge(base); render(); msg(area.items.length+' '+M().many+' en esta zona');
   }catch(e){msg('No se pudo actualizar; se muestran los datos guardados',5000)}
 }
 
@@ -334,7 +393,7 @@ function goTo(p){
   if(p.bb&&p.bb[1]-p.bb[0]<1.5) map.fitBounds([[p.bb[0],p.bb[2]],[p.bb[1],p.bb[3]]],{maxZoom:16});
   else map.setView([p.lat,p.lon],14);
   setTimeout(()=>{const b=map.getBounds();const n=visible().filter(x=>b.contains([x.lat,x.lon])).length;
-    msg(n?`${n} ${n===1?'baño':'baños'} en ${p.name}`:`No hay baños registrados en ${p.name}. Prueba a alejar el mapa.`,4500)},600);
+    msg(n?`${n} ${n===1?M().one:M().many} en ${p.name}`:`No hay ${M().many} registrados en ${p.name}. Prueba a alejar el mapa.`,4500)},600);
 }
 let found=[];
 document.getElementById('sf').onsubmit=async e=>{
@@ -350,6 +409,26 @@ resEl.onclick=e=>{const b=e.target.closest('button[data-i]');if(b)goTo(found[+b.
 qEl.addEventListener('input',()=>{if(!qEl.value)resEl.style.display='none'});
 map.on('movestart',()=>{resEl.style.display='none'});
 document.getElementById('bRef').onclick=refresh;
+const mbtn=document.getElementById('mbtn'), mmenu=document.getElementById('mmenu');
+const closeM=()=>{mmenu.classList.remove('open');mbtn.setAttribute('aria-expanded','false')};
+mbtn.onclick=e=>{e.stopPropagation();const o=!mmenu.classList.contains('open');mmenu.classList.toggle('open',o);mbtn.setAttribute('aria-expanded',o);closeF();resEl.style.display='none'};
+map.on('click',closeM);
+function applyMode(){
+  const m=M();
+  document.documentElement.style.setProperty('--blue',m.color);
+  document.getElementById('mtitle').textContent=m.title; document.title=m.title;
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content',m.color);
+  document.getElementById('nearTxt').textContent=m.near;
+  for(const b of mmenu.querySelectorAll('button'))b.setAttribute('aria-current',b.dataset.m===mode);
+  try{localStorage.setItem('bk_mode',mode)}catch(e){}
+  try{history.replaceState(null,'',m.hash)}catch(e){}
+  buildF(); hide(); setTimeout(setTh,0);
+}
+mmenu.onclick=async e=>{const b=e.target.closest('button[data-m]');if(!b)return;closeM();if(b.dataset.m===mode)return;
+  mode=b.dataset.m; applyMode(); document.getElementById('count').textContent='Cargando…'; await load(); render();
+  if(mode==='guau'&&!base.length)msg('Los pipicanes aún se están preparando. Acércate a tu zona y pulsa actualizar.',6000)};
+addEventListener('hashchange',async()=>{const m=location.hash==='#bakaguau'?'guau':location.hash==='#bakagao'?'kagao':mode;if(m!==mode){mode=m;applyMode();await load();render()}});
+applyMode();
 load().then(()=>loadComs()).then(()=>locate(()=>map.setView([me.lat,me.lon],14),true));
 }
 </script>
