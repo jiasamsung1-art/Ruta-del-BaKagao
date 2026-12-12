@@ -8,7 +8,7 @@ SERVERS = ["https://overpass-api.de/api/interpreter","https://maps.mail.ru/osm/t
 KEEP = {"name","description","wheelchair","toilets:wheelchair","changing_table","diaper","diaper:female","diaper:male",
         "changing_table:location","fee","charge","opening_hours","unisex","male","female","operator","location",
         "toilets:position","level","access","addr:street","addr:housenumber"}
-UA = "BanosEspana/2.0 (github.com/jiasamsung1-art/banos-navarra)"
+UA = "BanosEspana/2.0 (github.com/jiasamsung1-art/Ruta-del-BaKagao)"
 
 def query(code):
     q = (f'[out:json][timeout:300];area["ISO3166-2"="{code}"]->.a;'
