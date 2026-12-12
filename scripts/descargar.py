@@ -1,5 +1,6 @@
 """Descarga de OpenStreetMap, comunidad por comunidad, los baños públicos (data.json) y los pipicanes (dogs.json) de España."""
 import json, os, sys, time, urllib.parse, urllib.request
+FIN = time.time() + 22 * 60  # límite total de la descarga
 DIR = "app/src/main/assets/www"
 REGIONES = ["ES-AN","ES-AR","ES-AS","ES-IB","ES-CN","ES-CB","ES-CL","ES-CM","ES-CT","ES-EX",
             "ES-GA","ES-MD","ES-MC","ES-NC","ES-PV","ES-RI","ES-VC","ES-CE","ES-ML"]
@@ -10,31 +11,34 @@ KEEP = {"name","description","wheelchair","toilets:wheelchair","changing_table",
         "toilets:position","level","access","addr:street","addr:housenumber","brand","self_cleaning","toilets:self_cleaning",
         "leisure","amenity","barrier","fenced","drinking_water","lit","surface","dog","bench","waste_basket","vending"}
 TIPOS = {
-    "data.json": ('["amenity"="toilets"]',), 
     "dogs.json": ('["leisure"="dog_park"]', '["amenity"="dog_toilet"]'),
+    "data.json": ('["amenity"="toilets"]',),
 }
 MINIMO = {"data.json": 1000, "dogs.json": 50}
 UA = "RutaDelBaKagao/3.1 (github.com/jiasamsung1-art/Ruta-del-BaKagao)"
 
 def query(code, filtros):
     partes = "".join(f'{t}{f}(area.a);' for f in filtros for t in ("node", "way", "relation"))
-    q = f'[out:json][timeout:300];area["ISO3166-2"="{code}"]->.a;({partes});out center tags;'
+    q = f'[out:json][timeout:120];area["ISO3166-2"="{code}"]->.a;({partes});out center tags;'
     data = urllib.parse.urlencode({"data": q}).encode()
-    for intento in range(4):
+    for intento in range(3):
+        if time.time() > FIN: return None
         url = SERVERS[intento % len(SERVERS)]
         try:
             req = urllib.request.Request(url, data=data, headers={"User-Agent": UA})
-            with urllib.request.urlopen(req, timeout=360) as r:
+            with urllib.request.urlopen(req, timeout=150) as r:
                 return json.load(r)
         except Exception as e:
             print(f"  {code}: fallo en {url.split('/')[2]} ({e}); reintento", flush=True)
-            time.sleep(20 + 10 * intento)
+            time.sleep(10 + 5 * intento)
     return None
 
 def descargar(fichero, filtros):
     out = os.path.join(DIR, fichero)
     nuevos, ts, fallos = {}, "", []
     for code in REGIONES:
+        if time.time() > FIN:
+            fallos.append(code); continue
         d = query(code, filtros)
         if d is None:
             fallos.append(code); print(f"AVISO: no se pudo descargar {code} para {fichero}", flush=True); continue
