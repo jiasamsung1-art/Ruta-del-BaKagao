@@ -46,7 +46,7 @@ html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,Roboto,sans
 </head>
 <body>
 <div id="top">
-  <h1>Baños públicos de Navarra <span id="count">Cargando…</span></h1>
+  <h1>Baños Navarra <span id="count">Cargando…</span></h1>
   <div id="chips">
     <button class="chip" data-f="baby" aria-pressed="false" style="--c:var(--baby)"><i class="dot"></i>Cambiador bebé</button>
     <button class="chip" data-f="wc" aria-pressed="false" style="--c:var(--acc)"><i class="dot"></i>Accesible silla de ruedas</button>
@@ -65,7 +65,7 @@ html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,Roboto,sans
 <script>
 {
 const CACHE='bn_cache_v1', MAXAGE=7*864e5;
-const SERVERS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const SERVERS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 const Q='[out:json][timeout:90];area["ISO3166-2"="ES-NA"]->.a;(node["amenity"="toilets"](area.a);way["amenity"="toilets"](area.a);relation["amenity"="toilets"](area.a););out center tags;';
 const filt={baby:false,wc:false,free:false};
 let all=[], me=null, meMarker=null;
@@ -75,7 +75,9 @@ const setTh=()=>document.documentElement.style.setProperty('--th',top.offsetHeig
 setTh(); addEventListener('resize',setTh);
 
 const map=L.map('map',{zoomControl:false}).setView([42.8125,-1.6458],14);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap · © CARTO'}).addTo(map);
+const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+const esri=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'© Esri · OpenStreetMap'});
+L.control.layers({'Mapa OpenStreetMap':osm,'Mapa alternativo':esri},null,{position:'bottomleft'}).addTo(map);
 setTimeout(()=>map.invalidateSize(),200);
 const cluster=L.markerClusterGroup({maxClusterRadius:45,showCoverageOnHover:false});
 map.addLayer(cluster);
@@ -180,18 +182,22 @@ async function download(){
   }
   throw new Error('sin datos');
 }
+async function bundled(){
+  try{const r=await fetch('data.json');const j=await r.json();return {t:Date.parse(j.osm3s?.timestamp_osm_base)||0,items:j.elements.map(parse).filter(Boolean)}}catch(e){return null}
+}
 async function refresh(force){
   let c=null; try{c=JSON.parse(localStorage.getItem(CACHE))}catch(e){}
-  if(c&&c.items){all=c.items;render()}
+  if(!c||!c.items||!c.items.length){const b=await bundled(); if(b&&b.items.length)c=b}
+  if(c&&c.items&&c.items.length){all=c.items;render()}
   if(!force&&c&&Date.now()-c.t<MAXAGE)return;
-  msg('Descargando baños de Navarra…',0);
+  if(force)msg('Actualizando datos…',0);
   try{
     all=await download(); render();
     try{localStorage.setItem(CACHE,JSON.stringify({t:Date.now(),items:all}))}catch(e){}
-    msg(all.length+' baños cargados');
+    if(force)msg(all.length+' baños actualizados');
   }catch(e){
-    msg(all.length?'Sin conexión: se muestran los datos guardados':'No se pudieron descargar los datos. Comprueba la conexión y pulsa actualizar.',6000);
-    if(!all.length)document.getElementById('count').textContent='Sin datos';
+    if(!all.length){msg('No se pudieron descargar los datos. Comprueba la conexión y pulsa actualizar.',6000);document.getElementById('count').textContent='Sin datos'}
+    else if(force)msg('No se pudo actualizar; se muestran los datos guardados',5000);
   }
 }
 document.getElementById('bRef').onclick=()=>refresh(true);

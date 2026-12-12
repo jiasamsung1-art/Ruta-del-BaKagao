@@ -17,6 +17,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Descargar datos de baños
+        run: ./scripts/descargar-datos.sh
       - name: Compilar
         run: gradle assembleDebug --no-daemon
       - name: Renombrar APK
@@ -28,8 +30,8 @@ jobs:
       - name: Publicar en Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Baños Navarra v1.0.${{ github.run_number }}
+          tag_name: v1.1.${{ github.run_number }}
+          name: Baños Navarra v1.1.${{ github.run_number }}
           body: Descarga BanosNavarra.apk en el móvil e instálala.
           files: BanosNavarra.apk
 
@@ -43,6 +45,8 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Descargar datos de baños
+        run: ./scripts/descargar-datos.sh
       - uses: actions/configure-pages@v5
         with:
           enablement: true

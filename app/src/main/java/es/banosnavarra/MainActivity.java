@@ -39,6 +39,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setGeolocationEnabled(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setUserAgentString(s.getUserAgentString() + " BanosNavarra/1.1");
 
         web.setWebViewClient(new WebViewClient() {
             @Override
