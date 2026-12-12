@@ -136,8 +136,8 @@ function show(p){
   ].filter(Boolean);
   sc.innerHTML=`<h2>${esc(p.name||'Baño público')}</h2><div class="sub">${esc([p.desc,d].filter(Boolean).join(' · '))||'&nbsp;'}</div>
    <div class="rows">${rows.map(r=>`<div class="row"><b>${r[0]}</b><span>${r[1]}</span></div>`).join('')}</div>
-   <div class="btns"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=walking">Cómo llegar</a>
-   <a class="btn sec" href="https://www.openstreetmap.org/${p.id}">Ver o corregir datos</a></div>`;
+   <div class="btns"><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=walking">Cómo llegar</a>
+   <a class="btn sec" target="_blank" rel="noopener" href="https://www.openstreetmap.org/${p.id}">Ver o corregir datos</a></div>`;
   sheet.classList.add('open');
 }
 function hide(){sheet.classList.remove('open')}

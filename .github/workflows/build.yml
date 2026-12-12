@@ -32,3 +32,22 @@ jobs:
           name: Baños Navarra v1.0.${{ github.run_number }}
           body: Descarga BanosNavarra.apk en el móvil e instálala.
           files: BanosNavarra.apk
+
+  web:
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/src/main/assets/www
+      - id: deploy
+        uses: actions/deploy-pages@v4
