@@ -204,7 +204,7 @@ const SINO={yes:['Sí','yes'],limited:['Parcial','yes'],no:['No','no']};
 
 const sheet=document.getElementById('sheet'), sc=document.getElementById('sc');
 const BRUSH=on=>`<svg viewBox="0 0 24 24"><path d="M14.2 3.2l1.6 1.6-6.1 6.1-1.6-1.6z" fill="${on?'#8a5a2b':'#c9ced4'}"/><ellipse cx="7" cy="16" rx="4.6" ry="4" transform="rotate(-45 7 16)" fill="${on?'#0b5fa5':'#dde2e7'}"/><path d="M3.6 19.2l-1.4 1.4M5.3 20.6l-.9 1.6M2.6 17.6l-1.5.8" stroke="${on?'#0b5fa5':'#dde2e7'}" stroke-width="1.6" stroke-linecap="round"/><path d="M8.4 10.6l5-5.2" stroke="${on?'#8a5a2b':'#c9ced4'}" stroke-width="2.4" stroke-linecap="round"/></svg>`;
-const BONE=on=>`<svg viewBox="0 0 24 24"><g fill="${on?'#c08a4a':'#dde2e7'}"><circle cx="5" cy="8.5" r="3"/><circle cx="5" cy="15.5" r="3"/><circle cx="19" cy="8.5" r="3"/><circle cx="19" cy="15.5" r="3"/><rect x="5" y="9.5" width="14" height="5" rx="1.5"/></g></svg>`;
+const BONE=on=>`<svg viewBox="0 0 24 24" fill="${on?'#6d4c41':'#dde2e7'}"><ellipse cx="12" cy="16.2" rx="4.8" ry="3.9"/><ellipse cx="5.6" cy="10.4" rx="2.1" ry="2.6" transform="rotate(-20 5.6 10.4)"/><ellipse cx="9.8" cy="6.4" rx="2.1" ry="2.7" transform="rotate(-8 9.8 6.4)"/><ellipse cx="14.2" cy="6.4" rx="2.1" ry="2.7" transform="rotate(8 14.2 6.4)"/><ellipse cx="18.4" cy="10.4" rx="2.1" ry="2.6" transform="rotate(20 18.4 10.4)"/></svg>`;
 const ICO=on=>mode==='guau'?BONE(on):BRUSH(on);
 const brushes=n=>`<span class="esc" aria-label="${n} de 5">${[1,2,3,4,5].map(i=>ICO(i<=Math.round(n))).join('')}</span>`;
 const fdate=f=>{try{return new Date(f).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'})}catch(e){return ''}};
@@ -215,7 +215,7 @@ function comHTML(p){
    ${rated.length?`<div class="avg">${brushes(avg)} <b>${avg.toFixed(1).replace('.',',')}</b> de 5</div>`:''}
    ${list.length?list.map(c=>`<div class="cm"><div class="h"><span>${esc(c.a||'Anónimo')}</span><span>${esc(fdate(c.f))}</span></div>${c.n?brushes(c.n):''}${c.t?`<p>${esc(c.t)}</p>`:''}${c.al?'<span class="tag">Dice que es de autolimpieza</span>':''}</div>`).join(''):'<div class="unk">Aún no hay valoraciones. ¡Sé el primero!</div>'}
    <h3>Valora este ${mode==='guau'?'pipicán':'baño'}</h3>
-   <form id="cform"><div class="rate" role="radiogroup" aria-label="${mode==='guau'?'Huesos':'Escobillas'}">${[1,2,3,4,5].map(i=>`<button type="button" data-n="${i}" aria-label="${i} ${mode==='guau'?'huesos':'escobillas'}">${ICO(false)}</button>`).join('')}</div>
+   <form id="cform"><div class="rate" role="radiogroup" aria-label="${mode==='guau'?'Huellas':'Escobillas'}">${[1,2,3,4,5].map(i=>`<button type="button" data-n="${i}" aria-label="${i} ${mode==='guau'?'huellas':'escobillas'}">${ICO(false)}</button>`).join('')}</div>
    <textarea id="ct" maxlength="500" placeholder="${mode==='guau'?'Cuenta cómo estaba (limpieza, sombra, espacio…)':'Cuenta cómo estaba (limpieza, papel, jabón…)'}"></textarea>
    <input id="ca" type="text" maxlength="40" placeholder="Tu nombre (opcional)">
    ${mode==='guau'?'':'<label class="ck"><input id="cal" type="checkbox">Es de autolimpieza</label>'}
