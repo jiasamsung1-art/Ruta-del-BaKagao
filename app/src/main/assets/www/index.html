@@ -42,11 +42,19 @@ html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,Roboto,sans
 .pin span{transform:rotate(45deg);color:#fff;font:700 11px system-ui}
 .me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px #1a73e844}
 .leaflet-control-attribution{font-size:10px}
+#sf{display:flex;gap:8px;margin-top:8px;position:relative}
+#q{flex:1;font-size:16px;border:0;border-radius:12px;padding:10px 12px;min-height:44px;color:var(--ink);background:#fff}
+#sb{border:0;border-radius:12px;background:#ffd23f;color:var(--ink);font-weight:700;font-size:15px;padding:0 14px;min-height:44px}
+#res{position:absolute;left:0;right:0;top:100%;margin-top:6px;background:#fff;color:var(--ink);border-radius:12px;box-shadow:0 6px 20px #0004;overflow:hidden;display:none;z-index:1200}
+#res button{display:block;width:100%;text-align:left;border:0;background:#fff;padding:12px 14px;font-size:16px;border-bottom:1px solid #eef1f4;color:var(--ink)}
+#res button small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+#res .none{padding:12px 14px;color:var(--muted)}
 </style>
 </head>
 <body>
 <div id="top">
   <h1>Baños de España <span id="count">Cargando…</span></h1>
+  <form id="sf" role="search"><input id="q" type="search" enterkeyhint="search" placeholder="Buscar localidad (ej. Estella)" autocomplete="off"><button id="sb" type="submit">Buscar</button><div id="res"></div></form>
   <div id="chips">
     <button class="chip" data-f="baby" aria-pressed="false" style="--c:var(--baby)"><i class="dot"></i>Cambiador bebé</button>
     <button class="chip" data-f="wc" aria-pressed="false" style="--c:var(--acc)"><i class="dot"></i>Accesible silla de ruedas</button>
@@ -145,22 +153,22 @@ function show(p){
 function hide(){sheet.classList.remove('open')}
 document.getElementById('close').onclick=hide;
 map.on('click',hide);
-window.onBack=()=>{if(sheet.classList.contains('open')){hide();return true}return false};
+window.onBack=()=>{if(resEl&&resEl.style.display==='block'){resEl.style.display='none';return true}if(sheet.classList.contains('open')){hide();return true}return false};
 
 for(const b of document.querySelectorAll('.chip')) b.onclick=()=>{
   const f=b.dataset.f; filt[f]=!filt[f]; b.setAttribute('aria-pressed',filt[f]); render(); hide();
 };
 
-function locate(cb){
+function locate(cb,quiet){
   if(!navigator.geolocation){msg('Este móvil no permite la ubicación');return}
-  msg('Buscando tu ubicación…',0);
+  if(!quiet)msg('Buscando tu ubicación…',0);
   navigator.geolocation.getCurrentPosition(pos=>{
     me={lat:pos.coords.latitude,lon:pos.coords.longitude};
     msgEl.style.display='none';
     const ic=L.divIcon({className:'',iconSize:[18,18],iconAnchor:[9,9],html:'<div class="me"></div>'});
     if(meMarker)meMarker.setLatLng([me.lat,me.lon]);else meMarker=L.marker([me.lat,me.lon],{icon:ic,interactive:false,zIndexOffset:1000}).addTo(map);
     cb&&cb();
-  },err=>msg(err.code===1?'Sin permiso de ubicación. Actívalo en los ajustes de la app.':'No se pudo obtener la ubicación'),{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+  },err=>quiet?0:msg(err.code===1?'Sin permiso de ubicación. Actívalo en los ajustes de la app.':'No se pudo obtener la ubicación'),{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
 }
 document.getElementById('bLoc').onclick=()=>locate(()=>map.setView([me.lat,me.lon],16));
 document.getElementById('bNear').onclick=()=>locate(()=>{
@@ -206,8 +214,40 @@ async function refresh(){
     all=merge(base); render(); msg(area.items.length+' baños en esta zona');
   }catch(e){msg('No se pudo actualizar; se muestran los datos guardados',5000)}
 }
+
+const qEl=document.getElementById('q'), resEl=document.getElementById('res');
+const TYPES={city:'Ciudad',town:'Localidad',village:'Pueblo',hamlet:'Aldea',municipality:'Municipio',suburb:'Barrio',neighbourhood:'Barrio',administrative:'Municipio',county:'Comarca',state:'Comunidad',province:'Provincia'};
+async function geocode(q){
+  try{
+    const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=es&accept-language=es&limit=6&q='+encodeURIComponent(q));
+    if(r.ok){const j=await r.json();return j.map(x=>({name:x.name||x.display_name.split(',')[0],sub:x.display_name.split(',').slice(1,4).join(',').trim(),lat:+x.lat,lon:+x.lon,bb:x.boundingbox&&x.boundingbox.map(Number)}))}
+  }catch(e){}
+  const r=await fetch('https://photon.komoot.io/api/?limit=6&bbox=-18.5,27.5,4.6,44&q='+encodeURIComponent(q));
+  const j=await r.json();
+  return j.features.map(f=>({name:f.properties.name,sub:[f.properties.county,f.properties.state].filter(Boolean).join(', '),lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],bb:f.properties.extent&&[f.properties.extent[3],f.properties.extent[1],f.properties.extent[0],f.properties.extent[2]]}));
+}
+function goTo(p){
+  resEl.style.display='none'; qEl.blur(); hide();
+  if(p.bb&&p.bb[1]-p.bb[0]<1.5) map.fitBounds([[p.bb[0],p.bb[2]],[p.bb[1],p.bb[3]]],{maxZoom:16});
+  else map.setView([p.lat,p.lon],14);
+  setTimeout(()=>{const b=map.getBounds();const n=visible().filter(x=>b.contains([x.lat,x.lon])).length;
+    msg(n?`${n} ${n===1?'baño':'baños'} en ${p.name}`:`No hay baños registrados en ${p.name}. Prueba a alejar el mapa.`,4500)},600);
+}
+let found=[];
+document.getElementById('sf').onsubmit=async e=>{
+  e.preventDefault(); const q=qEl.value.trim(); if(q.length<2)return;
+  msgEl.style.display='none'; resEl.innerHTML='<div class="none">Buscando…</div>'; resEl.style.display='block';
+  try{found=await geocode(q)}catch(err){found=null}
+  if(!found){resEl.innerHTML='<div class="none">Sin conexión. Inténtalo de nuevo.</div>';return}
+  if(!found.length){resEl.innerHTML='<div class="none">No se ha encontrado esa localidad en España</div>';return}
+  if(found.length===1){goTo(found[0]);return}
+  resEl.innerHTML=found.map((p,i)=>`<button type="button" data-i="${i}">${esc(p.name)}<small>${esc(p.sub)}</small></button>`).join('');
+};
+resEl.onclick=e=>{const b=e.target.closest('button[data-i]');if(b)goTo(found[+b.dataset.i])};
+qEl.addEventListener('input',()=>{if(!qEl.value)resEl.style.display='none'});
+map.on('movestart',()=>{resEl.style.display='none'});
 document.getElementById('bRef').onclick=refresh;
-load().then(()=>locate(()=>map.setView([me.lat,me.lon],14)));
+load().then(()=>locate(()=>map.setView([me.lat,me.lon],14),true));
 }
 </script>
 </body>

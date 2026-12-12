@@ -31,8 +31,8 @@ jobs:
       - name: Publicar en Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.${{ github.run_number }}
-          name: Baños de España v2.0.${{ github.run_number }}
+          tag_name: v2.1.${{ github.run_number }}
+          name: Baños de España v2.1.${{ github.run_number }}
           body: Descarga BanosEspana.apk en el móvil e instálala.
           files: BanosEspana.apk
 
