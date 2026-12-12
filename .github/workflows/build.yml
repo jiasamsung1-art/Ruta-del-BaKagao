@@ -18,25 +18,27 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Descargar datos de baños
+        timeout-minutes: 40
         run: ./scripts/descargar-datos.sh
       - name: Compilar
         run: gradle assembleDebug --no-daemon
       - name: Renombrar APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk BanosNavarra.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk BanosEspana.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: BanosNavarra
-          path: BanosNavarra.apk
+          name: BanosEspana
+          path: BanosEspana.apk
       - name: Publicar en Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.${{ github.run_number }}
-          name: Baños Navarra v1.1.${{ github.run_number }}
-          body: Descarga BanosNavarra.apk en el móvil e instálala.
-          files: BanosNavarra.apk
+          tag_name: v2.0.${{ github.run_number }}
+          name: Baños de España v2.0.${{ github.run_number }}
+          body: Descarga BanosEspana.apk en el móvil e instálala.
+          files: BanosEspana.apk
 
   web:
     runs-on: ubuntu-latest
+    continue-on-error: true
     permissions:
       pages: write
       id-token: write
@@ -46,6 +48,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Descargar datos de baños
+        timeout-minutes: 40
         run: ./scripts/descargar-datos.sh
       - uses: actions/configure-pages@v5
         with:

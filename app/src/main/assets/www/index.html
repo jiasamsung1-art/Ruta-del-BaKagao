@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Baños Navarra</title>
+<title>Baños de España</title>
 <link rel="stylesheet" href="leaflet.css">
 <link rel="stylesheet" href="MarkerCluster.css">
 <link rel="stylesheet" href="MarkerCluster.Default.css">
@@ -46,7 +46,7 @@ html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,Roboto,sans
 </head>
 <body>
 <div id="top">
-  <h1>Baños Navarra <span id="count">Cargando…</span></h1>
+  <h1>Baños de España <span id="count">Cargando…</span></h1>
   <div id="chips">
     <button class="chip" data-f="baby" aria-pressed="false" style="--c:var(--baby)"><i class="dot"></i>Cambiador bebé</button>
     <button class="chip" data-f="wc" aria-pressed="false" style="--c:var(--acc)"><i class="dot"></i>Accesible silla de ruedas</button>
@@ -64,9 +64,9 @@ html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,Roboto,sans
 <script src="leaflet.markercluster.js"></script>
 <script>
 {
-const CACHE='bn_cache_v1', MAXAGE=7*864e5;
+const CACHE='be_upd_v2';
 const SERVERS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
-const Q='[out:json][timeout:90];area["ISO3166-2"="ES-NA"]->.a;(node["amenity"="toilets"](area.a);way["amenity"="toilets"](area.a);relation["amenity"="toilets"](area.a););out center tags;';
+const Q=b=>`[out:json][timeout:60];(node["amenity"="toilets"](${b});way["amenity"="toilets"](${b});relation["amenity"="toilets"](${b}););out center tags;`;
 const filt={baby:false,wc:false,free:false};
 let all=[], me=null, meMarker=null;
 
@@ -74,12 +74,12 @@ const top=document.getElementById('top');
 const setTh=()=>document.documentElement.style.setProperty('--th',top.offsetHeight+'px');
 setTh(); addEventListener('resize',setTh);
 
-const map=L.map('map',{zoomControl:false}).setView([42.8125,-1.6458],14);
+const map=L.map('map',{zoomControl:false}).setView([40.2,-3.6],6);
 const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 const esri=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'© Esri · OpenStreetMap'});
 L.control.layers({'Mapa OpenStreetMap':osm,'Mapa alternativo':esri},null,{position:'bottomleft'}).addTo(map);
 setTimeout(()=>map.invalidateSize(),200);
-const cluster=L.markerClusterGroup({maxClusterRadius:45,showCoverageOnHover:false});
+const cluster=L.markerClusterGroup({maxClusterRadius:50,showCoverageOnHover:false,chunkedLoading:true,disableClusteringAtZoom:18});
 map.addLayer(cluster);
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -170,38 +170,44 @@ document.getElementById('bNear').onclick=()=>locate(()=>{
   show(best);
 });
 
-async function download(){
+async function download(bbox){
   for(const url of SERVERS){
     try{
-      const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(Q)});
+      const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(Q(bbox))});
       if(!r.ok)continue;
       const j=await r.json();
-      const items=j.elements.map(parse).filter(Boolean);
-      if(items.length)return items;
+      return j.elements.map(parse).filter(Boolean);
     }catch(e){}
   }
   throw new Error('sin datos');
 }
-async function bundled(){
-  try{const r=await fetch('data.json');const j=await r.json();return {t:Date.parse(j.osm3s?.timestamp_osm_base)||0,items:j.elements.map(parse).filter(Boolean)}}catch(e){return null}
-}
-async function refresh(force){
-  let c=null; try{c=JSON.parse(localStorage.getItem(CACHE))}catch(e){}
-  if(!c||!c.items||!c.items.length){const b=await bundled(); if(b&&b.items.length)c=b}
-  if(c&&c.items&&c.items.length){all=c.items;render()}
-  if(!force&&c&&Date.now()-c.t<MAXAGE)return;
-  if(force)msg('Actualizando datos…',0);
+const fromRow=r=>parse({type:{n:'node',w:'way',r:'relation'}[r[0][0]],id:r[0].slice(1),lat:r[1],lon:r[2],tags:r[3]});
+let upd={};
+function merge(base){const m=new Map(base.map(p=>[p.id,p]));for(const k in upd){const area=upd[k];for(const id of m.keys()){const p=m.get(id);if(p.lat>=area.s&&p.lat<=area.n&&p.lon>=area.w&&p.lon<=area.e)m.delete(id)}for(const p of area.items)m.set(p.id,p)}
+  return [...m.values()]}
+let base=[];
+async function load(){
+  try{upd=JSON.parse(localStorage.getItem(CACHE))||{}}catch(e){upd={}}
   try{
-    all=await download(); render();
-    try{localStorage.setItem(CACHE,JSON.stringify({t:Date.now(),items:all}))}catch(e){}
-    if(force)msg(all.length+' baños actualizados');
-  }catch(e){
-    if(!all.length){msg('No se pudieron descargar los datos. Comprueba la conexión y pulsa actualizar.',6000);document.getElementById('count').textContent='Sin datos'}
-    else if(force)msg('No se pudo actualizar; se muestran los datos guardados',5000);
-  }
+    const r=await fetch('data.json');const j=await r.json();
+    base=j.e.map(fromRow).filter(Boolean);
+  }catch(e){base=[]}
+  all=merge(base); render();
+  if(!all.length){document.getElementById('count').textContent='Sin datos';msg('No hay datos. Acércate a una zona y pulsa actualizar.',6000)}
 }
-document.getElementById('bRef').onclick=()=>refresh(true);
-refresh(false);
+async function refresh(){
+  if(map.getZoom()<11){msg('Acércate más en el mapa para actualizar esa zona',4000);return}
+  const b=map.getBounds(), area={s:b.getSouth(),w:b.getWest(),n:b.getNorth(),e:b.getEast()};
+  msg('Actualizando esta zona…',0);
+  try{
+    area.items=await download([area.s,area.w,area.n,area.e].map(x=>x.toFixed(4)).join(','));
+    upd[[area.s,area.w].map(x=>x.toFixed(3)).join('_')]=area;
+    try{localStorage.setItem(CACHE,JSON.stringify(upd))}catch(e){}
+    all=merge(base); render(); msg(area.items.length+' baños en esta zona');
+  }catch(e){msg('No se pudo actualizar; se muestran los datos guardados',5000)}
+}
+document.getElementById('bRef').onclick=refresh;
+load().then(()=>locate(()=>map.setView([me.lat,me.lon],14)));
 }
 </script>
 </body>
