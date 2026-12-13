@@ -69,6 +69,20 @@ html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,Roboto,sans
 #bLoc{bottom:86px}
 #bRef{bottom:148px;padding:0 15px}
 .fab svg{width:22px;height:22px}
+#bAdd{bottom:calc(24px + env(safe-area-inset-bottom));left:14px;right:auto;background:#ffd23f;color:#16202b;padding:0 16px}
+#cross{position:fixed;left:50%;top:calc(var(--th,104px) + (100vh - var(--th,104px))/2);transform:translate(-50%,-100%);z-index:900;display:none;pointer-events:none}
+#cross .pin{width:40px;height:40px;background:#e02020;border-width:3px}
+#cross:after{content:'';position:absolute;left:50%;bottom:-4px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#16202b55}
+#addbar{position:fixed;left:12px;right:12px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:1050;background:#fff;border-radius:16px;box-shadow:0 6px 24px #0004;padding:14px;display:none}
+#addbar p{margin:0 0 10px;font-size:16px;font-weight:600}
+#addbar div{display:flex;gap:10px}#addbar button{flex:1;border:0;border-radius:12px;min-height:48px;font-size:16px;font-weight:700}
+#addCancel{background:#eef1f4;color:var(--ink)}#addHere{background:var(--blue);color:#fff}
+body.adding .fab{display:none}body.adding #cross,body.adding #addbar{display:block}
+#aform label.ck{display:flex;align-items:center;gap:12px;font-size:17px;min-height:46px}
+#aform label.ck input{width:24px;height:24px}
+#aform input[type=text]{width:100%;font:16px system-ui;border:1px solid #cfd6dd;border-radius:10px;padding:10px;margin:4px 0 10px}
+#aform button[type=submit]{width:100%;border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:700;font-size:16px;min-height:48px;margin-top:8px}
+.note{font-size:13px;color:var(--muted);margin:-4px 0 10px}
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:1100;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -4px 20px #0003;padding:14px 18px 22px;max-height:70%;overflow:auto;transform:translateY(105%);transition:transform .25s}
 #sheet.open{transform:none}
 #sheet h2{margin:2px 34px 4px 0;font-size:20px}
@@ -114,6 +128,9 @@ html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,Roboto,sans
 <button class="fab" id="bRef" aria-label="Actualizar datos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
 <button class="fab" id="bLoc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Mi ubicación</button>
 <button class="fab" id="bNear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><span id="nearTxt">Baño más cercano</span></button>
+<button class="fab" id="bAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span id="addTxt">Añadir</span></button>
+<div id="cross"><div class="pin" style="--c:#e02020"></div></div>
+<div id="addbar"><p id="addMsg">Mueve el mapa hasta dejar el pin rojo sobre el sitio exacto</p><div><button id="addCancel" type="button">Cancelar</button><button id="addHere" type="button">Es aquí</button></div></div>
 <div id="sheet" role="dialog"><button id="close" aria-label="Cerrar">×</button><div id="sc"></div></div>
 
 <script src="leaflet.js"></script>
@@ -146,7 +163,7 @@ setTh(); addEventListener('resize',setTh);
 const map=L.map('map',{zoomControl:false}).setView([40.2,-3.6],6);
 const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 const esri=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'© Esri · OpenStreetMap'});
-L.control.layers({'Mapa OpenStreetMap':osm,'Mapa alternativo':esri},null,{position:'bottomleft'}).addTo(map);
+L.control.layers({'Mapa OpenStreetMap':osm,'Mapa alternativo':esri},null,{position:'topright'}).addTo(map);
 setTimeout(()=>map.invalidateSize(),200);
 const cluster=L.markerClusterGroup({maxClusterRadius:50,showCoverageOnHover:false,chunkedLoading:true,disableClusteringAtZoom:18});
 map.addLayer(cluster);
@@ -222,6 +239,7 @@ function comHTML(p){
    <button type="submit">Publicar valoración</button></form>`;
 }
 function bindForm(p){
+  if(p.user){sc.querySelector('.btn.sec')?.remove();const sub=sc.querySelector('.sub');if(sub)sub.insertAdjacentHTML('afterend',`<div class="note">Añadido por ${esc(p.autor||'un usuario')}${p.f?' el '+esc(fdate(p.f)):''}</div>`)}
   const f=document.getElementById('cform'); if(!f)return; let nota=0;
   try{document.getElementById('ca').value=localStorage.getItem('bk_autor')||''}catch(e){}
   const btns=[...f.querySelectorAll('.rate button')];
@@ -299,7 +317,7 @@ function showDog(p){
 function hide(){sheet.classList.remove('open')}
 document.getElementById('close').onclick=hide;
 map.on('click',hide);
-window.onBack=()=>{if(mmenu.classList.contains('open')){closeM();return true}if(fp.classList.contains('open')){closeF();return true}if(resEl&&resEl.style.display==='block'){resEl.style.display='none';return true}if(sheet.classList.contains('open')){hide();return true}return false};
+window.onBack=()=>{if(document.body.classList.contains('adding')){endAdd();return true}if(mmenu.classList.contains('open')){closeM();return true}if(fp.classList.contains('open')){closeF();return true}if(resEl&&resEl.style.display==='block'){resEl.style.display='none';return true}if(sheet.classList.contains('open')){hide();return true}return false};
 
 const fp=document.getElementById('fpanel'), fb=document.getElementById('fbtn'), fsum=document.getElementById('fsum');
 const fopts=document.getElementById('fopts');
@@ -355,14 +373,28 @@ const fromRow=r=>parse({type:{n:'node',w:'way',r:'relation'}[r[0][0]],id:r[0].sl
 let upd={};
 function merge(base){const m=new Map(base.map(p=>[p.id,p]));for(const k in upd){const area=upd[k];for(const id of m.keys()){const p=m.get(id);if(p.lat>=area.s&&p.lat<=area.n&&p.lon>=area.w&&p.lon<=area.e)m.delete(id)}for(const p of area.items)m.set(p.id,p)}
   return [...m.values()]}
-let base=[];
+let base=[], uplaces=[];
+const UCACHE='bk_lugares_v1';
+function userItems(){
+  const t=mode==='guau'?'dog':'wc';
+  return uplaces.filter(u=>u.tipo===t).map(u=>{const d=u.d||{}, y=v=>v?'yes':null;
+    return mode==='guau'
+      ?{id:'user/'+u.id,lat:u.lat,lon:u.lon,kind:'park',name:u.nombre||'',desc:'',fenced:y(d.fenced),water:y(d.water),lit:y(d.lit),user:true,autor:u.a,f:u.f}
+      :{id:'user/'+u.id,lat:u.lat,lon:u.lon,name:u.nombre||'',desc:'',baby:y(d.baby),wc:y(d.wc),fee:d.free?'no':d.fee?'yes':null,clean:!!d.clean,user:true,autor:u.a,f:u.f};});
+}
+const combined=()=>merge(base).concat(userItems());
+async function loadPlaces(){
+  try{uplaces=JSON.parse(localStorage.getItem(UCACHE))||[]}catch(e){uplaces=[]}
+  try{const r=await fetch(API+'bakagao-lugares',{cache:'no-store'});const j=await r.json();uplaces=j.l||[];try{localStorage.setItem(UCACHE,JSON.stringify(uplaces))}catch(e){}}catch(e){}
+  all=combined(); render();
+}
 async function load(){
   try{upd=JSON.parse(localStorage.getItem(CACHE+mode))||{}}catch(e){upd={}}
   try{
     const r=await fetch(M().file);const j=await r.json();
     base=j.e.map(fromRow).filter(Boolean);
   }catch(e){base=[]}
-  all=merge(base); render();
+  all=combined(); render();
   if(!all.length){document.getElementById('count').textContent='Sin datos';msg('Aún no hay datos guardados. Acércate a una zona y pulsa actualizar.',6000)}
 }
 async function refresh(){
@@ -373,7 +405,7 @@ async function refresh(){
     area.items=await download([area.s,area.w,area.n,area.e].map(x=>x.toFixed(4)).join(','));
     upd[[area.s,area.w].map(x=>x.toFixed(3)).join('_')]=area;
     try{localStorage.setItem(CACHE+mode,JSON.stringify(upd))}catch(e){}
-    all=merge(base); render(); msg(area.items.length+' '+M().many+' en esta zona');
+    all=combined(); render(); msg(area.items.length+' '+M().many+' en esta zona');
   }catch(e){msg('No se pudo actualizar; se muestran los datos guardados',5000)}
 }
 
@@ -409,6 +441,44 @@ resEl.onclick=e=>{const b=e.target.closest('button[data-i]');if(b)goTo(found[+b.
 qEl.addEventListener('input',()=>{if(!qEl.value)resEl.style.display='none'});
 map.on('movestart',()=>{resEl.style.display='none'});
 document.getElementById('bRef').onclick=refresh;
+const bAdd=document.getElementById('bAdd');
+function startAdd(){
+  hide();closeF();closeM();resEl.style.display='none';
+  if(map.getZoom()<16)map.setZoom(me&&map.getBounds().contains([me.lat,me.lon])?17:Math.max(map.getZoom(),16));
+  document.getElementById('addMsg').textContent=`Mueve el mapa hasta dejar el pin rojo sobre el ${M().one} exacto`;
+  document.body.classList.add('adding');
+}
+const endAdd=()=>document.body.classList.remove('adding');
+bAdd.onclick=startAdd;
+document.getElementById('addCancel').onclick=endAdd;
+document.getElementById('addHere').onclick=()=>{
+  const c=map.getCenter(); endAdd();
+  if(map.getZoom()<15){msg('Acércate más para marcar el sitio con precisión');startAdd();return}
+  const opts=mode==='guau'?[['fenced','Vallado'],['water','Fuente de agua'],['lit','Iluminado']]:[['free','Gratuito'],['fee','De pago'],['baby','Cambiador de bebés'],['wc','Minusválidos'],['clean','Autolimpieza']];
+  sc.innerHTML=`<h2>Añadir ${M().one}</h2><div class="sub">Lo verán todos los usuarios al momento</div>
+   <form id="aform"><input id="an" type="text" maxlength="80" placeholder="Nombre o referencia (ej. Baño del parque)">
+   ${opts.map(o=>`<label class="ck"><input type="checkbox" data-k="${o[0]}">${o[1]}</label>`).join('')}
+   <input id="aa" type="text" maxlength="40" placeholder="Tu nombre (opcional)">
+   <button type="submit">Publicar ${M().one}</button></form>`;
+  try{document.getElementById('aa').value=localStorage.getItem('bk_autor')||''}catch(e){}
+  const f=document.getElementById('aform');
+  f.onchange=e=>{const k=e.target.dataset.k;if(k==='free'&&e.target.checked)f.querySelector('[data-k=fee]').checked=false;if(k==='fee'&&e.target.checked)f.querySelector('[data-k=free]').checked=false};
+  f.onsubmit=async e=>{
+    e.preventDefault();
+    const d={};for(const c of f.querySelectorAll('[data-k]'))if(c.checked)d[c.dataset.k]=true;
+    const nombre=document.getElementById('an').value.trim(), a=document.getElementById('aa').value.trim();
+    try{localStorage.setItem('bk_autor',a)}catch(e){}
+    const sb=f.querySelector('[type=submit]');sb.disabled=true;sb.textContent='Enviando…';
+    try{
+      const r=await fetch(API+'bakagao-anadir',{method:'POST',body:new URLSearchParams({tipo:mode==='guau'?'dog':'wc',lat:c.lat.toFixed(6),lon:c.lng.toFixed(6),nombre,detalles:JSON.stringify(d),autor:a})});
+      const j=await r.json();if(!j.ok)throw 0;
+      uplaces.push({id:j.id,tipo:mode==='guau'?'dog':'wc',lat:+c.lat.toFixed(6),lon:+c.lng.toFixed(6),nombre,d,a,f:j.f||new Date().toISOString()});
+      try{localStorage.setItem(UCACHE,JSON.stringify(uplaces))}catch(e){}
+      all=combined();render();hide();msg(`¡Gracias! ${M().one[0].toUpperCase()+M().one.slice(1)} añadido`);
+    }catch(err){sb.disabled=false;sb.textContent='Publicar '+M().one;msg('No se pudo enviar. Comprueba la conexión.',5000)}
+  };
+  sheet.classList.add('open');
+};
 const mbtn=document.getElementById('mbtn'), mmenu=document.getElementById('mmenu');
 const closeM=()=>{mmenu.classList.remove('open');mbtn.setAttribute('aria-expanded','false')};
 mbtn.onclick=e=>{e.stopPropagation();const o=!mmenu.classList.contains('open');mmenu.classList.toggle('open',o);mbtn.setAttribute('aria-expanded',o);closeF();resEl.style.display='none'};
@@ -425,11 +495,11 @@ function applyMode(){
   buildF(); hide(); setTimeout(setTh,0);
 }
 mmenu.onclick=async e=>{const b=e.target.closest('button[data-m]');if(!b)return;closeM();if(b.dataset.m===mode)return;
-  mode=b.dataset.m; applyMode(); document.getElementById('count').textContent='Cargando…'; await load(); render();
+  mode=b.dataset.m; applyMode(); document.getElementById('count').textContent='Cargando…'; await load(); all=combined(); render();
   if(mode==='guau'&&!base.length)msg('Los pipicanes aún se están preparando. Acércate a tu zona y pulsa actualizar.',6000)};
 addEventListener('hashchange',async()=>{const m=location.hash==='#bakaguau'?'guau':location.hash==='#bakagao'?'kagao':mode;if(m!==mode){mode=m;applyMode();await load();render()}});
 applyMode();
-load().then(()=>loadComs()).then(()=>locate(()=>map.setView([me.lat,me.lon],14),true));
+load().then(()=>loadPlaces()).then(()=>loadComs()).then(()=>locate(()=>map.setView([me.lat,me.lon],14),true));
 }
 </script>
 </body>

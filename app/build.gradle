@@ -6,8 +6,8 @@ android {
         applicationId 'es.banosnavarra'
         minSdk 24
         targetSdk 34
-        versionCode 9
-        versionName "3.2"
+        versionCode 10
+        versionName "3.3"
     }
     buildTypes { release { minifyEnabled false } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }

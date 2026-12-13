@@ -32,8 +32,8 @@ jobs:
       - name: Publicar en Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.2.${{ github.run_number }}
-          name: Ruta del BaKagao v3.2.${{ github.run_number }}
+          tag_name: v3.3.${{ github.run_number }}
+          name: Ruta del BaKagao v3.3.${{ github.run_number }}
           body: Descarga RutaDelBaKagao.apk en el móvil e instálala.
           files: RutaDelBaKagao.apk
 
