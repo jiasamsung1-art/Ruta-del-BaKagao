@@ -27,6 +27,12 @@ html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,Roboto,sans
 #mmenu.open{display:block}
 #mmenu button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:#fff;color:var(--ink);text-align:left;padding:10px;border-radius:10px;min-height:56px;font-size:16px}
 #mmenu button[aria-current=true]{background:#eef4fb}
+#mmenu a.dl{display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none;padding:10px;border-radius:10px;min-height:56px;font-size:16px;border-top:1px solid #eef1f4;margin-top:4px}
+#getapp{position:fixed;left:10px;right:10px;top:calc(var(--th,104px) + 10px);z-index:1040;background:#fff;color:var(--ink);border-radius:14px;box-shadow:0 6px 20px #0004;padding:10px 10px 10px 12px;display:flex;align-items:center;gap:10px}
+#getapp[hidden]{display:none}
+#getapp span{flex:1;min-width:0;font-size:15px;line-height:1.25}#getapp small{display:block;color:var(--muted);font-size:13px}
+#getapp a{flex:none;background:#3ddc84;color:#0b3d22;font-weight:700;text-decoration:none;border-radius:10px;padding:10px 14px;font-size:15px}
+#getapp button{flex:none;border:0;background:#eef1f4;border-radius:50%;width:34px;height:34px;font-size:20px;color:var(--ink)}
 #mmenu small{display:block;color:var(--muted);font-size:13px;font-weight:400}
 .mi{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font:700 12px system-ui;font-style:normal;flex:none}.mi svg{width:24px;height:24px}
 .pin svg{transform:rotate(45deg);width:15px;height:15px}
@@ -115,6 +121,7 @@ body.adding .fab{display:none}body.adding #cross,body.adding #addbar{display:blo
   <div id="mmenu" role="menu">
    <button type="button" data-m="kagao" role="menuitem"><i class="mi" style="background:#0b5fa5">WC</i><span><b>Ruta del BaKagao</b><small>Baños públicos</small></span></button>
    <button type="button" data-m="guau" role="menuitem"><i class="mi" style="background:#2e7d32"><svg viewBox="0 0 24 24" fill="#fff"><ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="6" cy="10" r="2.2"/><circle cx="10" cy="6.5" r="2.2"/><circle cx="14" cy="6.5" r="2.2"/><circle cx="18" cy="10" r="2.2"/></svg></i><span><b>Ruta del BaKaGuau</b><small>Pipicanes para perros</small></span></button>
+   <a class="dl" href="https://rutadelbakagao.com/RutaDelBaKagao.apk" download><i class="mi" style="background:#3ddc84"><svg viewBox="0 0 24 24" fill="#fff"><path d="M6 9h12v8a1 1 0 0 1-1 1h-1v3h-2v-3h-4v3H8v-3H7a1 1 0 0 1-1-1zM4 9h1.5v6H4zm14.5 0H20v6h-1.5zM6.2 8a5.8 5 0 0 1 11.6 0zM9.5 5.6a.7.7 0 1 0 0-1.4.7.7 0 0 0 0 1.4m5 0a.7.7 0 1 0 0-1.4.7.7 0 0 0 0 1.4M7.6 2.4l1.2 1.8M16.4 2.4l-1.2 1.8" stroke="#fff" stroke-width=".9"/></svg></i><span><b>Descargar app Android</b><small>Instala la app en tu móvil</small></span></a>
   </div></h1>
   <form id="sf" role="search"><input id="q" type="search" enterkeyhint="search" placeholder="Buscar localidad (ej. Estella)" autocomplete="off"><button id="sb" type="submit">Buscar</button><div id="res"></div></form>
   <div id="fbar"><button id="fbtn" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M3 5h18M6 12h12M10 19h4"/></svg>Filtros</button><span id="fsum"></span>
@@ -123,6 +130,7 @@ body.adding .fab{display:none}body.adding #cross,body.adding #addbar{display:blo
     <div class="acts"><button id="fclear" type="button">Quitar filtros</button><button id="fok" type="button">Ver resultados</button></div>
    </div></div>
 </div>
+<div id="getapp" hidden><i class="mi" style="background:#3ddc84"><svg viewBox="0 0 24 24" fill="#fff"><path d="M6 9h12v8a1 1 0 0 1-1 1h-1v3h-2v-3h-4v3H8v-3H7a1 1 0 0 1-1-1zM4 9h1.5v6H4zm14.5 0H20v6h-1.5zM6.2 8a5.8 5 0 0 1 11.6 0zM9.5 5.6a.7.7 0 1 0 0-1.4.7.7 0 0 0 0 1.4m5 0a.7.7 0 1 0 0-1.4.7.7 0 0 0 0 1.4M7.6 2.4l1.2 1.8M16.4 2.4l-1.2 1.8" stroke="#fff" stroke-width=".9"/></svg></i><span><b>App para Android</b><small>Más rápida y funciona sin conexión</small></span><a href="https://rutadelbakagao.com/RutaDelBaKagao.apk" download>Descargar</a><button type="button" id="gaX" aria-label="Cerrar">×</button></div>
 <div id="map"></div>
 <div id="msg"></div>
 <button class="fab" id="bRef" aria-label="Actualizar datos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
@@ -495,7 +503,7 @@ document.getElementById('addHere').onclick=()=>{
 };
 const mbtn=document.getElementById('mbtn'), mmenu=document.getElementById('mmenu');
 const closeM=()=>{mmenu.classList.remove('open');mbtn.setAttribute('aria-expanded','false')};
-mbtn.onclick=e=>{e.stopPropagation();const o=!mmenu.classList.contains('open');mmenu.classList.toggle('open',o);mbtn.setAttribute('aria-expanded',o);closeF();resEl.style.display='none'};
+mbtn.onclick=e=>{e.stopPropagation();document.getElementById('getapp').hidden=true;const o=!mmenu.classList.contains('open');mmenu.classList.toggle('open',o);mbtn.setAttribute('aria-expanded',o);closeF();resEl.style.display='none'};
 map.on('click',closeM);
 function applyMode(){
   const m=M();
@@ -512,6 +520,12 @@ mmenu.onclick=async e=>{const b=e.target.closest('button[data-m]');if(!b)return;
   mode=b.dataset.m; applyMode(); document.getElementById('count').textContent='Cargando…'; await load(); all=combined(); render();
   if(mode==='guau'&&!base.length)msg('Los pipicanes aún se están preparando. Acércate a tu zona y pulsa actualizar.',6000)};
 addEventListener('hashchange',async()=>{const m=location.hash==='#bakaguau'?'guau':location.hash==='#bakagao'?'kagao':mode;if(m!==mode){mode=m;applyMode();await load();render()}});
+const inApp=/BanosEspana\//.test(navigator.userAgent);
+if(inApp)for(const a of document.querySelectorAll('a.dl'))a.remove();
+{const ga=document.getElementById('getapp');let seen=false;try{seen=localStorage.getItem('bk_getapp')==='no'}catch(e){}
+ if(!inApp&&/Android/i.test(navigator.userAgent)&&!seen)ga.hidden=false;
+ document.getElementById('gaX').onclick=()=>{ga.hidden=true;try{localStorage.setItem('bk_getapp','no')}catch(e){}};
+ map.on('click',()=>{ga.hidden=true});}
 applyMode();
 load().then(()=>loadPlaces()).then(()=>loadComs()).then(()=>locate(()=>map.setView([me.lat,me.lon],14),true));
 }
