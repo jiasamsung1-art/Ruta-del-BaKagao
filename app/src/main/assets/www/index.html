@@ -146,6 +146,7 @@ const MODES={
 };
 let mode='kagao';
 try{mode=location.hash==='#bakaguau'?'guau':location.hash==='#bakagao'?'kagao':(localStorage.getItem('bk_mode')==='guau'?'guau':'kagao')}catch(e){}
+if(!location.hash&&/bakaguau/i.test(location.hostname))mode='guau';
 const M=()=>MODES[mode];
 const CACHE='be_upd_v3_';
 const SERVERS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
