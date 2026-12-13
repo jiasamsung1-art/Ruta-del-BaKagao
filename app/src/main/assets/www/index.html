@@ -239,6 +239,7 @@ function comHTML(p){
    <button type="submit">Publicar valoración</button></form>`;
 }
 function bindForm(p){
+  if(p.src){sc.querySelector('.btn.sec')?.remove();const sub=sc.querySelector('.sub');if(sub)sub.insertAdjacentHTML('afterend',`<div class="note">Datos abiertos: ${esc(p.src)}</div>`)}
   if(p.user){sc.querySelector('.btn.sec')?.remove();const sub=sc.querySelector('.sub');if(sub)sub.insertAdjacentHTML('afterend',`<div class="note">Añadido por ${esc(p.autor||'un usuario')}${p.f?' el '+esc(fdate(p.f)):''}</div>`)}
   const f=document.getElementById('cform'); if(!f)return; let nota=0;
   try{document.getElementById('ca').value=localStorage.getItem('bk_autor')||''}catch(e){}
@@ -382,7 +383,18 @@ function userItems(){
       ?{id:'user/'+u.id,lat:u.lat,lon:u.lon,kind:'park',name:u.nombre||'',desc:'',fenced:y(d.fenced),water:y(d.water),lit:y(d.lit),user:true,autor:u.a,f:u.f}
       :{id:'user/'+u.id,lat:u.lat,lon:u.lon,name:u.nombre||'',desc:'',baby:y(d.baby),wc:y(d.wc),fee:d.free?'no':d.fee?'yes':null,clean:!!d.clean,user:true,autor:u.a,f:u.f};});
 }
-const combined=()=>merge(base).concat(userItems());
+let muni=null;
+async function loadMuni(){if(muni)return;try{const r=await fetch('muni.json');muni=(await r.json()).e||[]}catch(e){muni=[]}}
+function muniItems(osm){
+  const t=mode==='guau'?'dog':'wc', g=new Map(), cell=(a,b)=>Math.round(a*500)+'_'+Math.round(b*500);
+  for(const p of osm){const k=cell(p.lat,p.lon);(g.get(k)||g.set(k,[]).get(k)).push(p)}
+  const near=m=>{const a=Math.round(m.lat*500),b=Math.round(m.lon*500);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const p of g.get((a+i)+'_'+(b+j))||[])if(dist(p,m)<40)return true;return false};
+  return (muni||[]).filter(u=>u.t===t&&!near(u)).map(u=>{const d=u.d||{}, y=v=>v?'yes':null, id='muni/'+u.id.slice(1);
+    return mode==='guau'
+      ?{id,lat:u.lat,lon:u.lon,kind:'park',name:u.n||'',desc:u.c,fenced:y(d.fenced),water:y(d.water),lit:y(d.lit),hours:u.h||null,src:u.s}
+      :{id,lat:u.lat,lon:u.lon,name:u.n||'',desc:u.c,baby:y(d.baby),wc:y(d.wc),fee:d.free?'no':d.fee?'yes':null,clean:!!d.clean,hours:u.h||null,src:u.s};});
+}
+const combined=()=>{const o=merge(base);return o.concat(muniItems(o),userItems())};
 async function loadPlaces(){
   try{uplaces=JSON.parse(localStorage.getItem(UCACHE))||[]}catch(e){uplaces=[]}
   try{const r=await fetch(API+'bakagao-lugares',{cache:'no-store'});const j=await r.json();uplaces=j.l||[];try{localStorage.setItem(UCACHE,JSON.stringify(uplaces))}catch(e){}}catch(e){}
@@ -391,6 +403,7 @@ async function loadPlaces(){
 async function load(){
   try{upd=JSON.parse(localStorage.getItem(CACHE+mode))||{}}catch(e){upd={}}
   try{
+    await loadMuni();
     const r=await fetch(M().file);const j=await r.json();
     base=j.e.map(fromRow).filter(Boolean);
   }catch(e){base=[]}

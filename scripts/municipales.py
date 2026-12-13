@@ -9,7 +9,7 @@ FUENTES = [
      "url": "https://datos.madrid.es/dataset/300103-0-aseos-publicos-operativos/resource/300103-3-aseos-publicos-operativos-csv/download/aseos-sep.csv",
      "extra": {"free": True, "wc": True, "clean": True}},
     {"id": "bcn", "tipo": "wc", "ciudad": "Barcelona", "fuente": "Ajuntament de Barcelona (CC BY 4.0)",
-     "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/830265fe-c8c5-44b5-9aae-a80afceb02b6/resource/d4333031-e42c-4d1a-9ad6-6254359b8f37/download"},
+     "url": "https://opendata-ajuntament.barcelona.cat/data/api/action/datastore_search?resource_id=d4333031-e42c-4d1a-9ad6-6254359b8f37&limit=5000"},
     {"id": "vit", "tipo": "wc", "ciudad": "Vitoria-Gasteiz", "fuente": "Ayuntamiento de Vitoria-Gasteiz (CC BY 4.0)",
      "url": "https://www.vitoria-gasteiz.org/docs/j34/catalogo/02/10/banos_publicos_ciudad.zip"},
     {"id": "madd", "tipo": "dog", "ciudad": "Madrid", "fuente": "Ayuntamiento de Madrid (CC BY 4.0)",
@@ -109,7 +109,8 @@ def leer(data):
             base = shp[0][:-4]
             prj = next((z.read(n).decode("latin-1") for n in nombres if n.lower() == base.lower() + ".prj"), "")
             dbf = next(n for n in nombres if n.lower() == base.lower() + ".dbf")
-            r = shapefile.Reader(shp=io.BytesIO(z.read(shp[0])), dbf=io.BytesIO(z.read(dbf)), encoding="latin-1")
+            cpg = next((z.read(n).decode("latin-1").strip() for n in nombres if n.lower() == base.lower() + ".cpg"), "latin-1")
+            r = shapefile.Reader(shp=io.BytesIO(z.read(shp[0])), dbf=io.BytesIO(z.read(dbf)), encoding=cpg or "latin-1")
             campos = [c[0] for c in r.fields[1:]]
             out = []
             for sr in r.shapeRecords():
@@ -137,8 +138,45 @@ def leer(data):
                     row["_lon"], row["_lat"] = g["coordinates"][:2]
                 out.append(row)
             return out
+        if isinstance(j, dict) and isinstance(j.get("result"), dict) and "records" in j["result"]:
+            return j["result"]["records"]
         return j if isinstance(j, list) else []
     return filas_csv(t)
+
+
+def detalles(f, r):
+    """Datos extra según la ciudad: gratuito, de pago, fuente de agua, horario."""
+    d = dict(f.get("extra", {}))
+    h = ""
+    if f["id"] == "vit":
+        obs = str(r.get("OBSERVACIO", ""))
+        if obs.upper().startswith("CERRADO"):
+            return None, ""
+        if "GRATUITO" in obs.upper():
+            d["free"] = True
+        if "MONEDA" in obs.upper():
+            d["fee"] = True
+            d["clean"] = True
+        h = obs.capitalize()
+    if f["id"] == "mlgd":
+        if re.search(r'"Fuente"\s*:\s*"Si"', str(r.get("INFOESP", ""))):
+            d["water"] = True
+        d["fenced"] = True
+        h = str(r.get("HORARIOS", "")).replace("\n", " · ")
+    if f["id"] == "madd":
+        d["fenced"] = True
+    return d, h
+
+
+def nombre_de(f, r):
+    if f["id"] == "madd":
+        aux = str(r.get("DIRECCION_AUX", "")).strip()
+        return (aux or f"{r.get('TIPO_VIA', '')} {r.get('NOM_VIA', '')} {r.get('NUM_VIA', '')}".strip()).title()[:80]
+    if f["id"] == "vit":
+        return ("Calle " + str(r.get("CALLE", "")).title())[:80]
+    if f["id"] == "mad":
+        return str(r.get("NOMBRE", "")).title()[:80]
+    return nombre(r)
 
 
 def main():
@@ -158,8 +196,11 @@ def main():
             c = coords(r)
             if not c:
                 continue
+            d, h = detalles(f, r)
+            if d is None:
+                continue
             todos.append({"id": f"m{f['id']}{i}", "t": f["tipo"], "lat": round(c[0], 6), "lon": round(c[1], 6),
-                          "n": nombre(r), "c": f["ciudad"], "s": f["fuente"], "d": f.get("extra", {})})
+                          "n": nombre_de(f, r), "c": f["ciudad"], "s": f["fuente"], "d": d, "h": h[:160]})
             n += 1
         print(f"{f['id']}: {n} con coordenadas de {len(filas)}")
     if todos:
