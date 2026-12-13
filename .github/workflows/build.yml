@@ -27,18 +27,22 @@ jobs:
       - name: Compilar
         run: gradle assembleDebug --no-daemon
       - name: Renombrar APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk RutaDelBaKagao.apk
+        run: |
+          cp app/build/outputs/apk/kagao/debug/app-kagao-debug.apk RutaDelBaKagao.apk
+          cp app/build/outputs/apk/guau/debug/app-guau-debug.apk RutaDelBaKaGuau.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: RutaDelBaKagao
-          path: RutaDelBaKagao.apk
+          name: APKs
+          path: "*.apk"
       - name: Publicar en Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.4.${{ github.run_number }}
-          name: Ruta del BaKagao v3.4.${{ github.run_number }}
-          body: Descarga RutaDelBaKagao.apk en el móvil e instálala.
-          files: RutaDelBaKagao.apk
+          tag_name: v4.0.${{ github.run_number }}
+          name: Ruta del BaKagao y BaKaGuau v4.0.${{ github.run_number }}
+          body: RutaDelBaKagao.apk (baños) y RutaDelBaKaGuau.apk (pipicanes). Descárgala en el móvil e instálala.
+          files: |
+            RutaDelBaKagao.apk
+            RutaDelBaKaGuau.apk
 
   web:
     runs-on: ubuntu-latest

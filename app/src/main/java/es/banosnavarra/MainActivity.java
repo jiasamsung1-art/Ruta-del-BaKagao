@@ -21,7 +21,7 @@ import java.io.InputStream;
 
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
-    private static final String START = "https://" + HOST + "/www/index.html";
+    private static final String START = "https://" + HOST + "/www/index.html" + BuildConfig.START_HASH;
     private static final int REQ_LOC = 1;
 
     private WebView web;

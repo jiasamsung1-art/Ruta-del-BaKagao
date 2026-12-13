@@ -511,6 +511,7 @@ function applyMode(){
   document.getElementById('mtitle').textContent=m.title; document.title=m.title;
   document.querySelector('meta[name=theme-color]')?.setAttribute('content',m.color);
   document.getElementById('nearTxt').textContent=m.near;
+  for(const l of document.querySelectorAll('a.dl, #getapp a'))l.href=mode==='guau'?'https://rutadelbakaguau.com/RutaDelBaKaGuau.apk':'https://rutadelbakagao.com/RutaDelBaKagao.apk';
   for(const b of mmenu.querySelectorAll('button'))b.setAttribute('aria-current',b.dataset.m===mode);
   try{localStorage.setItem('bk_mode',mode)}catch(e){}
   try{history.replaceState(null,'',m.hash)}catch(e){}
