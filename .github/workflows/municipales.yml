@@ -1,0 +1,20 @@
+name: Datos municipales
+on:
+  push:
+    paths: ['scripts/municipales.py', '.github/workflows/municipales.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  municipales:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pyproj pyshp
+      - name: Descargar datos municipales
+        run: python3 scripts/municipales.py --explorar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: muni
+          path: app/src/main/assets/www/muni.json
+          if-no-files-found: warn
