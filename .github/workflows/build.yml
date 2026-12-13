@@ -21,6 +21,9 @@ jobs:
         timeout-minutes: 28
         continue-on-error: true
         run: python3 scripts/descargar.py
+      - name: Datos municipales
+        continue-on-error: true
+        run: pip install pyproj pyshp && python3 scripts/municipales.py
       - name: Compilar
         run: gradle assembleDebug --no-daemon
       - name: Renombrar APK
@@ -32,8 +35,8 @@ jobs:
       - name: Publicar en Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.3.${{ github.run_number }}
-          name: Ruta del BaKagao v3.3.${{ github.run_number }}
+          tag_name: v3.4.${{ github.run_number }}
+          name: Ruta del BaKagao v3.4.${{ github.run_number }}
           body: Descarga RutaDelBaKagao.apk en el móvil e instálala.
           files: RutaDelBaKagao.apk
 
@@ -48,6 +51,9 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Datos municipales
+        continue-on-error: true
+        run: pip install pyproj pyshp && python3 scripts/municipales.py
       - uses: actions/configure-pages@v5
         with:
           enablement: true
