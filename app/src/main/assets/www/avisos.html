@@ -39,6 +39,8 @@ h2{font-size:17px;margin:0 0 10px}
 .av{background:#fff;border-radius:14px;box-shadow:0 1px 3px #0001;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
 .av b{font-size:16px}.av .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.av .acts .btn{flex:1;min-width:180px}
 .btn.gris{background:#5b6672}
+.fts{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.fts img{width:150px;height:112px;object-fit:cover;border-radius:10px;cursor:zoom-in;background:#dde2e7}
+#zoom{position:fixed;inset:0;background:#000e;display:none;align-items:center;justify-content:center;z-index:9}#zoom.on{display:flex}#zoom img{max-width:96%;max-height:94%}
 .cnt{display:inline-block;background:#fde8e6;color:#a1251b;font-weight:700;font-size:13px;border-radius:999px;padding:2px 9px}
 </style>
 </head>
@@ -54,10 +56,11 @@ h2{font-size:17px;margin:0 0 10px}
     <button class="btn sec" id="out" type="button">Salir</button>
   </div>
   <div class="tabs" role="tablist"><button type="button" role="tab" data-v="av" aria-selected="true">Avisos nuevos</button><button type="button" role="tab" data-v="off" aria-selected="false">No operativos</button></div>
-  <p class="note" id="help">Revisa el aviso (por ejemplo, con el enlace al mapa). Si se confirma, márcalo como no operativo: seguirá en el mapa en gris con la etiqueta «Informado como no existente o no operativo». Si sigue funcionando, descarta el aviso.</p>
+  <p class="note" id="help">Revisa el aviso con la foto que envió el usuario y el enlace al mapa. Si se confirma, márcalo como no operativo: seguirá en el mapa en gris con la etiqueta «Informado como no existente o no operativo». Si sigue funcionando, descarta el aviso.</p>
   <div id="grid"></div>
 </div>
 </main>
+<div id="zoom"><img alt="Foto ampliada"></div>
 <script src="acceso.js"></script>
 <script>
 {
@@ -80,6 +83,7 @@ function card(x){const pl=places.get(x.wc)||{};const map=pl.lat?`https://www.goo
   const av=VIEW==='av';
   return `<div class="av" data-wc="${esc(x.wc)}"><b>${esc(pl.n||x.wc)}</b><span class="note">${esc([pl.tipo,pl.c].filter(Boolean).join(' · '))}</span>
     ${av?`<span><span class="cnt">${x.n} aviso${x.n>1?'s':''}</span> <span class="note">· último ${esc(fd(x.f))}${x.autores&&x.autores.length?' · '+esc(x.autores.join(', ')):''}</span></span>`:`<span class="note">Marcado como no operativo el ${esc(fd(x.f))}</span>`}
+    ${(x.fotos||[]).length?`<div class="fts">${x.fotos.map(f=>`<img src="${esc(f)}" alt="Foto del aviso">`).join('')}</div>`:(VIEW==='av'?'<span class="note">Sin foto (aviso antiguo)</span>':'')}
     ${map?`<a href="${map}" target="_blank" rel="noopener">Ver el lugar en el mapa</a>`:''}
     <div class="acts">${av?'<button class="btn gris" data-a="inactivar" type="button">Marcar como no operativo</button><button class="btn sec" data-a="descartar" type="button">Descartar: sigue funcionando</button>':'<button class="btn ok" data-a="reactivar" type="button" style="background:#1b8f5a">Reactivar</button>'}</div></div>`}
 function draw(){const L=VIEW==='av'?DATA.a:DATA.i;
@@ -88,7 +92,8 @@ function draw(){const L=VIEW==='av'?DATA.a:DATA.i;
   $('grid').innerHTML=L.length?L.map(card).join(''):`<div class="card empty">${VIEW==='av'?'Todo revisado.':'No hay lugares marcados.'}</div>`}
 async function load(t){const j=await getJ(API+'bakagao-avisos?t='+encodeURIComponent(t));if(!j.ok)throw 401;TOKEN=t;await loadPlaces();DATA={a:j.a||[],i:(j.i||[]).sort((x,y)=>String(y.f).localeCompare(String(x.f)))};$('app').style.display='block';draw()}
 const TXT={inactivar:'Marcado como no operativo',descartar:'Aviso descartado',reactivar:'Reactivado: vuelve a mostrarse normal'};
-$('grid').onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const card=b.closest('.av'),acc=b.dataset.a;
+$('zoom').onclick=()=>$('zoom').classList.remove('on');
+$('grid').onclick=async e=>{const im=e.target.closest('.fts img');if(im){$('zoom').querySelector('img').src=im.src;$('zoom').classList.add('on');return}const b=e.target.closest('button[data-a]');if(!b)return;const card=b.closest('.av'),acc=b.dataset.a;
   if(!b.dataset.sure){const o=b.textContent;b.dataset.sure='1';b.textContent='¿Seguro? Pulsa otra vez';setTimeout(()=>{if(b.isConnected&&!b.disabled){delete b.dataset.sure;b.textContent=o}},4000);return}
   for(const x of card.querySelectorAll('button'))x.disabled=true;
   try{const r=await fetch(API+'bakagao-estado',{method:'POST',body:new URLSearchParams({t:TOKEN,wc:card.dataset.wc,accion:acc})});const j=await r.json().catch(()=>({}));if(!j.ok)throw r.status;

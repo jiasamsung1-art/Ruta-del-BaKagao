@@ -247,16 +247,17 @@ function openState(oh,now){
   for(const [a,b] of today.iv){if(a===b&&a===0)return true;if(b>a?(t>=a&&t<b):(t>=a))return true}
   return false;
 }
-function color(p){if(mode==='guau')return coms[key(p)]?'#1b5e20':'#2e7d32';return p.baby==='yes'&&p.wc&&p.wc!=='no'?'var(--both)':p.baby==='yes'?'var(--baby)':p.wc&&p.wc!=='no'?'var(--acc)':'var(--none)'}
+const realCom=c=>!!(c.t||c.n||c.al);const hasCom=p=>(coms[key(p)]||[]).some(realCom);
+function color(p){if(mode==='guau')return hasCom(p)?'#1b5e20':'#2e7d32';return p.baby==='yes'&&p.wc&&p.wc!=='no'?'var(--both)':p.baby==='yes'?'var(--baby)':p.wc&&p.wc!=='no'?'var(--acc)':'var(--none)'}
 function letters(p){return (p.wc&&p.wc!=='no'?'S':'')+(p.baby==='yes'?'B':'')||'WC'}
-function icon(p){return L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,26],html:`<div class="pin${isOff(p)?' off':''}" style="--c:${color(p)}">${mode==='guau'?PAW:`<span>${letters(p)}</span>`}${coms[key(p)]?'<i class="cdot"></i>':''}</div>`})}
+function icon(p){return L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,26],html:`<div class="pin${isOff(p)?' off':''}" style="--c:${color(p)}">${mode==='guau'?PAW:`<span>${letters(p)}</span>`}${hasCom(p)?'<i class="cdot"></i>':''}</div>`})}
 const isClean=p=>p.clean||(coms[key(p)]||[]).some(c=>c.al);
 
 let inact={};const isOff=p=>!!inact[key(p)];
 async function loadEstados(){try{inact=JSON.parse(localStorage.getItem('bk_est_v1'))||{}}catch(e){inact={}}
   try{const r=await fetch(API+'bakagao-estados',{cache:'no-store'});const j=await r.json();const m={};for(const x of j.e||[])m[x.wc]=x.f||1;inact=m;try{localStorage.setItem('bk_est_v1',JSON.stringify(m))}catch(e){}}catch(e){}
   render()}
-function pass(p){if(filt.open&&(isOff(p)||openState(p.hours)===false))return false;if(mode==='guau')return (!filt.fenced||p.fenced==='yes')&&(!filt.water||p.water==='yes')&&(!filt.lit||p.lit==='yes')&&(!filt.com||!!coms[key(p)]);return (!filt.baby||p.baby==='yes')&&(!filt.wc||(p.wc&&p.wc!=='no'))&&(!filt.free||p.fee==='no')&&(!filt.clean||isClean(p))&&(!filt.com||!!coms[key(p)])}
+function pass(p){if(filt.open&&(isOff(p)||openState(p.hours)===false))return false;if(mode==='guau')return (!filt.fenced||p.fenced==='yes')&&(!filt.water||p.water==='yes')&&(!filt.lit||p.lit==='yes')&&(!filt.com||hasCom(p));return (!filt.baby||p.baby==='yes')&&(!filt.wc||(p.wc&&p.wc!=='no'))&&(!filt.free||p.fee==='no')&&(!filt.clean||isClean(p))&&(!filt.com||hasCom(p))}
 function visible(){return all.filter(pass)}
 
 function render(){
@@ -280,7 +281,7 @@ const ICO=on=>mode==='guau'?BONE(on):BRUSH(on);
 const brushes=n=>`<span class="esc" aria-label="${n} de 5">${[1,2,3,4,5].map(i=>ICO(i<=Math.round(n))).join('')}</span>`;
 const fdate=f=>{try{return new Date(f).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'})}catch(e){return ''}};
 function comHTML(p){
-  const list=(coms[key(p)]||[]).filter(c=>!c.x||c.t||c.n), rated=list.filter(c=>c.n>0);
+  const list=(coms[key(p)]||[]).filter(realCom), rated=list.filter(c=>c.n>0);
   const avg=rated.length?rated.reduce((a,c)=>a+c.n,0)/rated.length:0;
   const ph=photos[key(p)]||[];
   return `<h3>Fotos${ph.length?' ('+ph.length+')':''}</h3>
@@ -297,7 +298,7 @@ function comHTML(p){
    <input id="ca" type="text" maxlength="40" placeholder="Tu nombre (opcional)">
    ${mode==='guau'?'':'<label class="ck"><input id="cal" type="checkbox">Es de autolimpieza</label>'}
    <button type="submit">Publicar valoración</button></form>
-   ${isOff(p)?'':`<button type="button" id="bGone">¿Este ${M().one} ya no existe, no funciona o está cerrado definitivamente? Pulsa aquí para avisarnos</button>`}`;
+   ${isOff(p)?'':`<button type="button" id="bGone">¿Este ${M().one} ya no existe, no funciona o está cerrado definitivamente? Pulsa aquí para avisarnos</button><input id="goIn" type="file" accept="image/*" hidden>`}`;
 }
 function nearestKnown(lat,lon){let best=null,bd=Infinity;const q={lat,lon};for(const x of all){if(!x.city)continue;const d=Math.abs(x.lat-lat)+Math.abs(x.lon-lon);if(d<bd){bd=d;best=x}}return best&&bd<0.3?best:null}
 function placeOf(p){if(p.city)return {c:p.city,r:p.region};const n=nearestKnown(p.lat,p.lon);return n?{c:n.city,r:n.region}:{c:'',r:''}}
@@ -330,19 +331,22 @@ function bindForm(p){
   const btns=[...f.querySelectorAll('.rate button')];
   const paint=()=>btns.forEach((b,i)=>{b.innerHTML=ICO(i<nota);b.setAttribute('aria-pressed',i<nota)});
   btns.forEach(b=>b.onclick=()=>{nota=+b.dataset.n;paint()});
-  const bg=document.getElementById('bGone');let armed=false;const AV='bk_avisados';let avs={};try{avs=JSON.parse(localStorage.getItem(AV))||{}}catch(e){}
-  if(bg&&avs[key(p)]){bg.disabled=true;bg.textContent='Ya nos has avisado. Lo revisaremos lo antes posible. Gracias'}
-  if(bg)bg.onclick=async()=>{
-    if(!armed){armed=true;bg.textContent='Confirma: este '+M().one+' ya no existe o no funciona. Pulsa otra vez para enviar el aviso';return}
-    bg.disabled=true;bg.textContent='Enviando aviso…';
+  const bg=document.getElementById('bGone'),gi=document.getElementById('goIn');let armed=false;
+  const abierto=(coms[key(p)]||[]).some(c=>c.x);
+  if(bg&&abierto){bg.disabled=true;bg.textContent='Ya nos han avisado de este '+M().one+'. Lo estamos revisando. Gracias'}
+  if(bg&&gi){bg.onclick=()=>{
+    if(!armed){armed=true;bg.textContent='Para enviar el aviso necesitamos una foto de cómo está ahora (cerrado, sin servicio o desaparecido). Pulsa para hacer o elegir la foto';return}
+    gi.click()};
+  gi.onchange=async()=>{const fl=gi.files&&gi.files[0];if(!fl)return;bg.disabled=true;bg.textContent='Preparando foto…';
     const a=document.getElementById('ca').value.trim();
     try{
+      const d=await shrink(fl);bg.textContent='Enviando aviso…';
+      const r1=await fetch(API+'bakagao-foto',{method:'POST',body:new URLSearchParams({wc:key(p),autor:a,foto:d,motivo:'noexiste'})});const j1=await r1.json();if(!j1.ok)throw 0;
       const r=await fetch(API+'bakagao-comentar',{method:'POST',body:new URLSearchParams({wc:key(p),texto:'',autor:a,noexiste:true,nota:0})});
       const j=await r.json();if(!j.ok)throw 0;
-      avs[key(p)]=Date.now();try{localStorage.setItem(AV,JSON.stringify(avs))}catch(e){}
-      bg.textContent='Aviso enviado. Lo revisaremos y lo marcaremos en el mapa. Gracias';msg('Gracias por avisar. Lo revisaremos',4500)
-    }catch(err){bg.disabled=false;armed=false;bg.textContent='No se pudo enviar el aviso. Reintentar';}
-  };
+      (coms[key(p)]=coms[key(p)]||[]).unshift({wc:key(p),t:'',a,al:false,n:0,x:true,f:j.f||new Date().toISOString()});saveComs();
+      bg.textContent='Aviso enviado con la foto. Lo revisaremos y lo marcaremos en el mapa. Gracias';msg('Gracias por avisar. Lo revisaremos',4500)
+    }catch(err){bg.disabled=false;armed=true;bg.textContent='No se pudo enviar el aviso. Pulsa para reintentar con otra foto'}gi.value=''}}
   f.onsubmit=async e=>{
     e.preventDefault();
     const t=document.getElementById('ct').value.trim(), a=document.getElementById('ca').value.trim(), al=!!document.getElementById('cal')?.checked;
