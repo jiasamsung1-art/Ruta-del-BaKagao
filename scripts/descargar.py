@@ -1,5 +1,5 @@
 """Descarga de OpenStreetMap, comunidad por comunidad, los baños públicos (data.json) y los pipicanes (dogs.json) de España."""
-import json, os, sys, time, urllib.parse, urllib.request
+import json, os, re, sys, time, urllib.parse, urllib.request
 FIN = time.time() + 22 * 60  # límite total de la descarga
 DIR = "app/src/main/assets/www"
 REGIONES = ["ES-AN","ES-AR","ES-AS","ES-IB","ES-CN","ES-CB","ES-CL","ES-CM","ES-CT","ES-EX",
@@ -9,10 +9,13 @@ SERVERS = ["https://overpass-api.de/api/interpreter","https://maps.mail.ru/osm/t
 KEEP = {"name","description","wheelchair","toilets:wheelchair","changing_table","diaper","diaper:female","diaper:male",
         "changing_table:location","fee","charge","opening_hours","unisex","male","female","operator","location",
         "toilets:position","level","access","addr:street","addr:housenumber","brand","self_cleaning","toilets:self_cleaning",
-        "leisure","amenity","barrier","fenced","drinking_water","lit","surface","dog","bench","waste_basket","vending"}
+        "leisure","amenity","barrier","fenced","drinking_water","lit","surface","dog","bench","waste_basket","vending",
+        "addr:city","addr:postcode","toilets","toilets:access","toilets:disposal","toilets:handwashing","toilets:paper_supplied",
+        "toilets:fee","toilets:opening_hours","changing_table:fee","wheelchair:description","shower","access:covid19",
+        "check_date","website","phone","area","shade","agility","dog:leash"}
 TIPOS = {
     "dogs.json": ('["leisure"="dog_park"]', '["amenity"="dog_toilet"]'),
-    "data.json": ('["amenity"="toilets"]',),
+    "data.json": ('["amenity"="toilets"]', '["toilets"="yes"]["toilets:access"~"^(yes|public|permissive)$"]'),
 }
 MINIMO = {"data.json": 1000, "dogs.json": 50}
 UA = "RutaDelBaKagao/3.1 (github.com/jiasamsung1-art/Ruta-del-BaKagao)"
@@ -37,10 +40,13 @@ def query(code, filtros):
 PESO = {"city": 3.0, "town": 1.6, "village": 1.0}
 
 
+COND = re.compile(r'\["([^"]+)"(=|~)"([^"]*)"\]')
+
+
 def es_del_tipo(t, filtros):
+    """True si las etiquetas cumplen alguno de los filtros de Overpass (todas sus condiciones)."""
     for f in filtros:
-        k, v = f.strip('[]').replace('"', '').split("=")
-        if t.get(k) == v:
+        if all((t.get(k) == v) if op == "=" else bool(re.search(v, t.get(k, ""))) for k, op, v in COND.findall(f)):
             return True
     return False
 

@@ -24,6 +24,9 @@ jobs:
       - name: Datos municipales
         continue-on-error: true
         run: pip install pyproj pyshp && python3 scripts/municipales.py
+      - name: Municipio y provincia oficiales
+        continue-on-error: true
+        run: pip install shapely && python3 scripts/municipios.py
       - name: Compilar
         run: gradle assembleDebug --no-daemon
       - name: Renombrar APK
@@ -57,7 +60,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Datos municipales
         continue-on-error: true
-        run: pip install pyproj pyshp && python3 scripts/municipales.py
+        run: pip install pyproj pyshp shapely && python3 scripts/municipales.py && python3 scripts/municipios.py
       - uses: actions/configure-pages@v5
         with:
           enablement: true

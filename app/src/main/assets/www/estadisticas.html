@@ -82,7 +82,7 @@ tr:hover td{background:#f7f9fb}
 {
 const API='https://n8n.proyectosgu.com/webhook/';
 const CCAA={'ES-AN':'Andalucía','ES-AR':'Aragón','ES-AS':'Asturias','ES-IB':'Illes Balears','ES-CN':'Canarias','ES-CB':'Cantabria','ES-CL':'Castilla y León','ES-CM':'Castilla-La Mancha','ES-CT':'Cataluña','ES-EX':'Extremadura','ES-GA':'Galicia','ES-MD':'Madrid','ES-MC':'Murcia','ES-NC':'Navarra','ES-PV':'País Vasco','ES-RI':'La Rioja','ES-VC':'C. Valenciana','ES-CE':'Ceuta','ES-ML':'Melilla'};
-const COLS=[['c','Localidad'],['r','Comunidad'],['abrir','Aperturas'],['buscar','Búsquedas'],['ficha','Fichas'],['como_llegar','Cómo llegar'],['app','% app'],['val','Valoraciones'],['nota','Nota media'],['add','Añadidos'],['gone','Ya no existe'],['wc','Baños'],['baby','Cambiador'],['acc','Accesibles'],['free','Gratuitos'],['dog','Pipicanes']];
+const COLS=[['c','Localidad'],['p','Provincia'],['r','Comunidad'],['abrir','Aperturas'],['buscar','Búsquedas'],['ficha','Fichas'],['como_llegar','Cómo llegar'],['app','% app'],['val','Valoraciones'],['nota','Nota media'],['add','Añadidos'],['gone','Ya no existe'],['wc','Baños'],['baby','Cambiador'],['acc','Accesibles'],['free','Gratuitos'],['dog','Pipicanes']];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 let S=null, places=new Map(), cover=new Map(), coms=[], lugares=[], sortK='abrir', sortD=-1;
@@ -90,9 +90,10 @@ let S=null, places=new Map(), cover=new Map(), coms=[], lugares=[], sortK='abrir
 async function getJ(u,o){const r=await fetch(u,o);if(!r.ok)throw r.status;return r.json()}
 const ck=(c,r)=>(c||'Sin localidad')+'|'+(r||'');
 
-function addPlace(id,lat,lon,t,city,region,ruta,name){
+const provs=new Map();
+function addPlace(id,lat,lon,t,city,region,ruta,name,prov){
   places.set(id,{lat,lon,city,region,ruta,name:name||''});
-  const k=ck(city,region);const o=cover.get(k)||{wc:0,baby:0,acc:0,free:0,dog:0};
+  const k=ck(city,region);if(prov&&!provs.has(k))provs.set(k,prov);const o=cover.get(k)||{wc:0,baby:0,acc:0,free:0,dog:0};
   if(ruta==='guau')o.dog++;else{o.wc++;if(t.baby)o.baby++;if(t.acc)o.acc++;if(t.free)o.free++}
   cover.set(k,o);
 }
@@ -105,9 +106,9 @@ async function loadAll(k){
     getJ(API+'bakagao-comentarios').catch(()=>({c:[]})),getJ(API+'bakagao-lugares').catch(()=>({l:[]}))]);
   if(!st.ok)throw 401;
   S=st;
-  for(const [id,lat,lon,t] of data.e){const y=v=>v&&v!=='no';addPlace(id,lat,lon,{baby:y(t.changing_table)||t['diaper:female']==='yes',acc:y(t['toilets:wheelchair']||t.wheelchair),free:t.fee==='no'},t._c,t._r,'kagao',t.name)}
-  for(const [id,lat,lon,t] of dogs.e)addPlace(id,lat,lon,{},t._c,t._r,'guau',t.name);
-  for(const u of muni.e)addPlace(u.id,u.lat,u.lon,{baby:u.d.baby,acc:u.d.wc,free:u.d.free},u.c,u.r,u.t==='dog'?'guau':'kagao',u.n);
+  for(const [id,lat,lon,t] of data.e){const y=v=>v&&v!=='no';addPlace(id,lat,lon,{baby:y(t.changing_table)||t['diaper:female']==='yes',acc:y(t['toilets:wheelchair']||t.wheelchair),free:t.fee==='no'},t._c,t._r,'kagao',t.name,t._p)}
+  for(const [id,lat,lon,t] of dogs.e)addPlace(id,lat,lon,{},t._c,t._r,'guau',t.name,t._p);
+  for(const u of muni.e)addPlace(u.id,u.lat,u.lon,{baby:u.d.baby,acc:u.d.wc,free:u.d.free},u.c,u.r,u.t==='dog'?'guau':'kagao',u.n,u.p);
   lugares=(lg.l||[]).map(u=>{const n=nearest(u.lat,u.lon);const id='u'+u.id;places.set(id,{lat:u.lat,lon:u.lon,city:n?n.city:'',region:n?n.region:'',ruta:u.tipo==='dog'?'guau':'kagao',name:u.nombre||''});return {...u,id,city:n?n.city:'',region:n?n.region:'',ruta:u.tipo==='dog'?'guau':'kagao'}});
   coms=cm.c||[];
   const regs=new Set([...S.e.map(x=>x.r),...[...places.values()].map(p=>p.region)].filter(Boolean));
@@ -117,14 +118,14 @@ async function loadAll(k){
 function since(){const d=+$('fP').value;if(!d)return '';const t=new Date(Date.now()-new Date().getTimezoneOffset()*6e4-(d-1)*864e5);return t.toISOString().slice(0,10)}
 function rows(){
   const from=since(),ruta=$('fR').value,reg=$('fC').value,q=$('fQ').value.trim().toLowerCase();
-  const m=new Map();const get=(c,r)=>{const k=ck(c,r);let o=m.get(k);if(!o){const [cc,rr]=k.split('|');o={c:cc,r:rr,abrir:0,buscar:0,ficha:0,como_llegar:0,appn:0,tot:0,val:0,ns:0,nn:0,add:0,gone:0,wc:0,baby:0,acc:0,free:0,dog:0};m.set(k,o)}return o};
+  const m=new Map();const get=(c,r)=>{const k=ck(c,r);let o=m.get(k);if(!o){const [cc,rr]=k.split('|');o={c:cc,p:provs.get(k)||'',r:rr,abrir:0,buscar:0,ficha:0,como_llegar:0,appn:0,tot:0,val:0,ns:0,nn:0,add:0,gone:0,wc:0,baby:0,acc:0,free:0,dog:0};m.set(k,o)}return o};
   const days=new Map();
   for(const x of S.e){if(from&&x.d<from)continue;if(ruta&&x.m!==ruta)continue;if(reg&&x.r!==reg)continue;const o=get(x.c,x.r);o[x.t]+=x.n;o.tot+=x.n;if(x.p==='app')o.appn+=x.n;if(x.t!=='como_llegar')days.set(x.d,(days.get(x.d)||0)+x.n)}
   for(const c of coms){if(from&&String(c.f).slice(0,10)<from)continue;const p=places.get(c.wc);if(!p)continue;if(ruta&&p.ruta!==ruta)continue;if(reg&&p.region!==reg)continue;const o=get(p.city,p.region);if(c.x)o.gone++;else{o.val++;if(c.n){o.ns+=c.n;o.nn++}}}
   for(const u of lugares){if(from&&String(u.f).slice(0,10)<from)continue;if(ruta&&u.ruta!==ruta)continue;if(reg&&u.region!==reg)continue;get(u.city,u.region).add++}
   for(const [k,v] of cover){const [c,r]=k.split('|');if(reg&&r!==reg)continue;const o=get(c,r);if(ruta!=='guau'){o.wc+=v.wc;o.baby+=v.baby;o.acc+=v.acc;o.free+=v.free}if(ruta!=='kagao')o.dog+=v.dog}
   let out=[...m.values()].map(o=>({...o,app:o.tot?Math.round(o.appn/o.tot*100):0,nota:o.nn?+(o.ns/o.nn).toFixed(1):0}));
-  if(q)out=out.filter(o=>o.c.toLowerCase().includes(q));
+  if(q)out=out.filter(o=>(o.c+" "+o.p).toLowerCase().includes(q));
   return {out,days};
 }
 
@@ -143,7 +144,7 @@ function render(){
   // ranking
   out.sort((a,b)=>{const x=a[sortK],y=b[sortK];return (typeof x==='string'?x.localeCompare(y):(x-y))*sortD||b.abrir-a.abrir});
   $('rnote').textContent=`${out.length.toLocaleString('es-ES')} localidades. Pulsa una columna para ordenar.`;
-  $('tl').innerHTML='<thead><tr class="grp"><th></th><th></th><th colspan="5">Uso e interés</th><th colspan="4">Comunidad</th><th colspan="5">Cobertura</th></tr><tr>'+COLS.map(([k,l])=>`<th data-k="${k}" class="${k===sortK?'on':''}">${l}${k===sortK?(sortD<0?' ↓':' ↑'):''}</th>`).join('')+'</tr></thead><tbody>'+
+  $('tl').innerHTML='<thead><tr class="grp"><th></th><th></th><th></th><th colspan="5">Uso e interés</th><th colspan="4">Comunidad</th><th colspan="5">Cobertura</th></tr><tr>'+COLS.map(([k,l])=>`<th data-k="${k}" class="${k===sortK?'on':''}">${l}${k===sortK?(sortD<0?' ↓':' ↑'):''}</th>`).join('')+'</tr></thead><tbody>'+
     out.slice(0,500).map(o=>'<tr>'+COLS.map(([k])=>`<td>${esc(k==='r'?(CCAA[o.r]||o.r):k==='app'?(o.tot?o.app+' %':''):k==='nota'?(o.nota?String(o.nota).replace('.',','):''):(typeof o[k]==='number'?(o[k]?o[k].toLocaleString('es-ES'):''):o[k]))}</td>`).join('')+'</tr>').join('')+'</tbody>';
   // top places
   const top=topPlaces().slice(0,15);

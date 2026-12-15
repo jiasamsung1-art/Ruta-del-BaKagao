@@ -1,7 +1,7 @@
 name: Datos municipales
 on:
   push:
-    paths: ['scripts/municipales.py', '.github/workflows/municipales.yml']
+    paths: ['scripts/municipales.py', 'scripts/municipios.py', '.github/workflows/municipales.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,9 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip install pyproj pyshp
+      - run: pip install pyproj pyshp shapely
       - name: Descargar datos municipales
         run: python3 scripts/municipales.py --explorar
+      - name: Municipio y provincia
+        run: python3 scripts/municipios.py
       - uses: actions/upload-artifact@v4
         with:
           name: muni

@@ -194,6 +194,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const msgEl=document.getElementById('msg'); let mt;
 function msg(t,ms=3500){msgEl.textContent=t;msgEl.style.display='block';clearTimeout(mt);if(ms)mt=setTimeout(()=>msgEl.style.display='none',ms)}
 
+const HOST={fuel:'gasolinera',restaurant:'restaurante',cafe:'cafetería',bar:'bar',fast_food:'comida rápida',townhall:'ayuntamiento',library:'biblioteca',community_centre:'centro cívico',marketplace:'mercado',bus_station:'estación de autobuses',ferry_terminal:'terminal',place_of_worship:'templo',shelter:'refugio',parking:'aparcamiento',park:'parque',information:'punto de información',tourism:'oficina de turismo',hospital:'hospital',clinic:'centro de salud',pharmacy:'farmacia'};
 function parse(el){
   if(mode==='guau')return parseDog(el);
   const t=el.tags||{};
@@ -203,8 +204,9 @@ function parse(el){
   const yn=v=>v==null?null:(/^(yes|limited|designated)/.test(v)?(v.startsWith('limited')?'limited':'yes'):(v==='no'?'no':null));
   const baby=yn(t.changing_table)??yn(t.diaper)??(t['diaper:female']==='yes'||t['diaper:male']==='yes'||t['changing_table:location']?'yes':null);
   const wc=yn(t['toilets:wheelchair'])??yn(t.wheelchair);
-  const fee=t.fee==null?null:(t.fee==='no'?'no':'yes');
-  return {id:el.type+'/'+el.id,lat,lon,name:t.name||t.description||'',baby,wc,fee,charge:t.charge,hours:t.opening_hours,
+  const fv=t.fee??t['toilets:fee'],fee=fv==null?null:(fv==='no'?'no':'yes');
+  const host=t.amenity&&t.amenity!=='toilets'?(HOST[t.amenity]||HOST[t.leisure]||'otro establecimiento'):null;
+  return {id:el.type+'/'+el.id,lat,lon,name:host?('Aseo en '+(t.name||host)):(t.name||t.description||''),host,wash:yn(t['toilets:handwashing']),paper:yn(t['toilets:paper_supplied']),disp:t['toilets:disposal'],prov:t._p||'',loc2:t._l||'',pc:t['addr:postcode']||'',baby,wc,fee,charge:t.charge,hours:t['toilets:opening_hours']||t.opening_hours,
     unisex:t.unisex,male:t.male,female:t.female,operator:t.operator,loc:t.location||t['toilets:position'],level:t.level,
     city:t._c||'',region:t._r||'',desc:t.name&&t.description?t.description:'',clean:/self.?clean|autolimp|sanisette|jcdecaux/i.test([t.name,t.operator,t.description,t.brand,t['toilets:self_cleaning'],t.self_cleaning].join(' '))||t.self_cleaning==='yes'||t['toilets:self_cleaning']==='yes',access:t.access,addr:[t['addr:street'],t['addr:housenumber']].filter(Boolean).join(' ')};
 }
@@ -217,7 +219,7 @@ function parseDog(el){
   const b=v=>v==null?null:(v==='no'?'no':'yes');
   return {id:el.type+'/'+el.id,lat,lon,city:t._c||'',region:t._r||'',kind:t.amenity==='dog_toilet'?'toilet':'park',name:t.name||'',desc:t.description||'',
     fenced:t.barrier==='fence'||t.fenced==='yes'?'yes':t.fenced==='no'?'no':null,water:b(t.drinking_water),lit:b(t.lit),
-    surface:t.surface,hours:t.opening_hours,operator:t.operator,bags:t.vending&&/excrement|bag/.test(t.vending)?'yes':null,bin:b(t.waste_basket)};
+    surface:t.surface,hours:t.opening_hours,operator:t.operator,bags:t.vending&&/excrement|bag/.test(t.vending)?'yes':null,bin:b(t.waste_basket),prov:t._p||'',leash:t['dog:leash']||null,shade:b(t.shade),agility:b(t.agility),area:t.area||null};
 }
 function openState(oh,now){
   if(!oh)return null; now=now||new Date();
@@ -386,7 +388,12 @@ function show(p){
     p.loc&&['Ubicación',esc({underground:'Subterráneo',indoor:'Interior',outdoor:'Exterior',inside:'Interior',outside:'Exterior'}[p.loc]||p.loc)],
     p.operator&&['Gestiona',esc(p.operator)],
     p.access==='customers'&&['Acceso','Solo clientes'],
-    p.addr&&['Dirección',esc(p.addr)],
+    p.host&&['Dentro de',esc(p.host[0].toUpperCase()+p.host.slice(1))],
+    p.wash&&['Lavabo',val(p.wash,SINO)],
+    p.paper&&['Papel',val(p.paper,SINO)],
+    p.disp&&['Tipo',esc({flush:'Con cisterna',chemical:'Químico',pitlatrine:'Letrina',dry:'Seco (compostaje)',bucket:'Cubo'}[p.disp]||p.disp)],
+    p.addr&&['Dirección',esc([p.addr,p.pc].filter(Boolean).join(', '))],
+    (p.city||p.prov)&&['Municipio',esc([p.loc2,p.city,p.prov&&p.prov!==p.city?'('+p.prov+')':''].filter(Boolean).join(' · ').replace(' · (',' ('))],
   ].filter(Boolean);
   sc.innerHTML=`<h2>${esc(p.name||'Baño público')}</h2><div class="sub">${esc([p.desc,d].filter(Boolean).join(' · '))||'&nbsp;'}</div>
    <div class="rows">${rows.map(r=>`<div class="row"><b>${r[0]}</b><span>${r[1]}</span></div>`).join('')}</div>
@@ -408,6 +415,10 @@ function showDog(p){
     p.bags&&['Bolsas','<span class="yes">Dispensador</span>'],
     p.bin&&['Papelera',val(p.bin,SINO)],
     p.surface&&['Suelo',esc(SUR[p.surface]||p.surface)],
+    p.shade&&['Sombra',val(p.shade,SINO)],
+    p.agility&&['Juegos / agility',val(p.agility,SINO)],
+    p.leash&&['Correa',esc({no:'Pueden ir sueltos',yes:'Obligatoria',designated:'Obligatoria'}[p.leash]||p.leash)],
+    (p.city||p.prov)&&['Municipio',esc([p.city,p.prov&&p.prov!==p.city?'('+p.prov+')':''].filter(Boolean).join(' '))],
     p.hours&&['Horario',esc(p.hours.replace('24/7','24 horas'))],
     p.operator&&['Gestiona',esc(p.operator)],
   ].filter(Boolean);
@@ -495,8 +506,8 @@ function muniItems(osm){
   const near=m=>{const a=Math.round(m.lat*500),b=Math.round(m.lon*500);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const p of g.get((a+i)+'_'+(b+j))||[])if(dist(p,m)<40)return true;return false};
   return (muni||[]).filter(u=>u.t===t&&!near(u)).map(u=>{const d=u.d||{}, y=v=>v?'yes':null, id='muni/'+u.id.slice(1);
     return mode==='guau'
-      ?{id,lat:u.lat,lon:u.lon,city:u.c||'',region:u.r||'',kind:'park',name:u.n||'',desc:u.c,fenced:y(d.fenced),water:y(d.water),lit:y(d.lit),hours:u.h||null,src:u.s}
-      :{id,lat:u.lat,lon:u.lon,city:u.c||'',region:u.r||'',name:u.n||'',desc:u.c,baby:y(d.baby),wc:y(d.wc),fee:d.free?'no':d.fee?'yes':null,clean:!!d.clean,hours:u.h||null,src:u.s};});
+      ?{id,lat:u.lat,lon:u.lon,city:u.c||'',prov:u.p||'',region:u.r||'',kind:'park',name:u.n||'',desc:u.c,fenced:y(d.fenced),water:y(d.water),lit:y(d.lit),hours:u.h||null,src:u.s}
+      :{id,lat:u.lat,lon:u.lon,city:u.c||'',prov:u.p||'',region:u.r||'',name:u.n||'',desc:u.c,baby:y(d.baby),wc:y(d.wc),fee:d.free?'no':d.fee?'yes':null,clean:!!d.clean,hours:u.h||null,src:u.s};});
 }
 const combined=()=>{const o=merge(base);return o.concat(muniItems(o),userItems())};
 async function loadPlaces(){
