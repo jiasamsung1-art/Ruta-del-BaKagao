@@ -6,8 +6,8 @@ android {
         applicationId 'es.banosnavarra'
         minSdk 24
         targetSdk 34
-        versionCode 16
-        versionName "4.4"
+        versionCode 17
+        versionName "4.5"
     }
     buildFeatures { buildConfig true }
     flavorDimensions 'ruta'

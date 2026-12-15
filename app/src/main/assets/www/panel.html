@@ -40,6 +40,7 @@ h2{font-size:17px;margin:0 0 10px}
 <div id="app">
   <div id="tiles">
     <a class="tile" href="estadisticas.html"><i style="background:#0b5fa5">📊</i><span><b>Estadísticas</b><span class="note">Uso, interés, comunidad y cobertura por localidad. Exportable a CSV.</span><br><span class="num" id="nEst">…</span></span></a>
+    <a class="tile" href="avisos.html"><i style="background:#8a5a00">⚠️</i><span><b>Avisos de no operativo</b><span class="note">Lugares que los usuarios dicen que ya no existen o no funcionan.</span><br><span class="num" id="nAv">…</span></span></a>
     <a class="tile" href="moderacion.html"><i style="background:#2e7d32">📷</i><span><b>Moderar fotos</b><span class="note">Aprueba o rechaza las fotos que envían los usuarios.</span><br><span class="num" id="nFot">…</span></span></a>
   </div>
   <div class="bar"><button class="btn sec" id="out" type="button">Cerrar sesión</button></div>
@@ -53,12 +54,13 @@ const $=id=>document.getElementById(id);
 async function getJ(u){const r=await fetch(u,{cache:'no-store'});if(r.status===401)throw 401;if(!r.ok)throw r.status;return r.json()}
 const salir=bkLogin(API,$('login'),async t=>{
   const q='?t='+encodeURIComponent(t);
-  const [m,e]=await Promise.all([getJ(API+'bakagao-moderar'+q),getJ(API+'bakagao-estadisticas'+q).catch(()=>null)]);
+  const [m,e,av]=await Promise.all([getJ(API+'bakagao-moderar'+q),getJ(API+'bakagao-estadisticas'+q).catch(()=>null),getJ(API+'bakagao-avisos'+q).catch(()=>null)]);
   if(!m.ok)throw 401;
   $('app').style.display='block';
   const n=(m.p||[]).length;
   $('nFot').textContent=n?`${n} pendiente${n>1?'s':''}`:'Nada pendiente';
   $('nFot').classList.toggle('alert',n>0);
+  if(av&&av.ok){const k=(av.a||[]).length;$('nAv').textContent=k?`${k} por revisar`:'Nada pendiente';$('nAv').classList.toggle('alert',k>0)}else $('nAv').textContent='Ver avisos';
   if(e&&e.ok){
     const off=new Date().getTimezoneOffset()*6e4,from=new Date(Date.now()-off-6*864e5).toISOString().slice(0,10);
     let a=0;for(const x of e.e||[])if(x.d>=from&&x.t==='abrir')a+=x.n||0;
