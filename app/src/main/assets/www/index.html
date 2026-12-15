@@ -630,7 +630,7 @@ mmenu.onclick=async e=>{const b=e.target.closest('button[data-m]');if(!b)return;
   if(mode==='guau'&&!base.length)msg('Los pipicanes aún se están preparando. Acércate a tu zona y pulsa actualizar.',6000)};
 addEventListener('hashchange',async()=>{const m=location.hash==='#bakaguau'?'guau':location.hash==='#bakagao'?'kagao':mode;if(m!==mode){mode=m;applyMode();await load();render()}});
 const inApp=/BanosEspana\//.test(navigator.userAgent);
-if(inApp)for(const a of document.querySelectorAll('a.dl'))a.remove();
+if(inApp){for(const a of document.querySelectorAll('a.dl'))a.remove();const pn=document.getElementById('panel');if(pn)pn.remove()}
 {const ga=document.getElementById('getapp');let seen=false;try{seen=localStorage.getItem('bk_getapp')==='no'}catch(e){}
  if(!inApp&&/Android/i.test(navigator.userAgent)&&!seen)ga.hidden=false;
  document.getElementById('gaX').onclick=()=>{ga.hidden=true;try{localStorage.setItem('bk_getapp','no')}catch(e){}};
