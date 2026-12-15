@@ -495,7 +495,7 @@ function userItems(){
   const t=mode==='guau'?'dog':'wc';
   return uplaces.filter(u=>u.tipo===t).map(u=>{const d=u.d||{}, y=v=>v?'yes':null;
     return mode==='guau'
-      ?{id:'user/'+u.id,lat:u.lat,lon:u.lon,kind:'park',name:u.nombre||'',desc:'',fenced:y(d.fenced),water:y(d.water),lit:y(d.lit),user:true,autor:u.a,f:u.f}
+      ?{id:'user/'+u.id,lat:u.lat,lon:u.lon,kind:'park',name:u.nombre||'',desc:'',fenced:y(d.fenced),water:y(d.water),lit:y(d.lit),bin:y(d.bin),user:true,autor:u.a,f:u.f}
       :{id:'user/'+u.id,lat:u.lat,lon:u.lon,name:u.nombre||'',desc:'',baby:y(d.baby),wc:y(d.wc),fee:d.free?'no':d.fee?'yes':null,clean:!!d.clean,user:true,autor:u.a,f:u.f};});
 }
 let muni=null;
@@ -506,7 +506,7 @@ function muniItems(osm){
   const near=m=>{const a=Math.round(m.lat*500),b=Math.round(m.lon*500);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const p of g.get((a+i)+'_'+(b+j))||[])if(dist(p,m)<40)return true;return false};
   return (muni||[]).filter(u=>u.t===t&&!near(u)).map(u=>{const d=u.d||{}, y=v=>v?'yes':null, id='muni/'+u.id.slice(1);
     return mode==='guau'
-      ?{id,lat:u.lat,lon:u.lon,city:u.c||'',prov:u.p||'',region:u.r||'',kind:'park',name:u.n||'',desc:u.c,fenced:y(d.fenced),water:y(d.water),lit:y(d.lit),hours:u.h||null,src:u.s}
+      ?{id,lat:u.lat,lon:u.lon,city:u.c||'',prov:u.p||'',region:u.r||'',kind:'park',name:u.n||'',desc:u.c,fenced:y(d.fenced),water:y(d.water),lit:y(d.lit),bin:y(d.bin),hours:u.h||null,src:u.s}
       :{id,lat:u.lat,lon:u.lon,city:u.c||'',prov:u.p||'',region:u.r||'',name:u.n||'',desc:u.c,baby:y(d.baby),wc:y(d.wc),fee:d.free?'no':d.fee?'yes':null,clean:!!d.clean,hours:u.h||null,src:u.s};});
 }
 const combined=()=>{const o=merge(base);return o.concat(muniItems(o),userItems())};

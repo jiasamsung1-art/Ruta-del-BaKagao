@@ -29,7 +29,7 @@ FUENTES = [
      "url": "https://idena.navarra.es/descargas/IDEMUN_Pol_ZECAN.zip"},
     {"id": "pfd", "tipo": "dog", "ciudad": "", "r": "ES-NC", "fuente": "Parque Fluvial de la Comarca de Pamplona (CC BY 4.0)",
      "url": "https://idena.navarra.es/descargas/PARFLU_Pol_EspCanino.zip"},
-    {"id": "tfe", "tipo": "wc", "ciudad": "", "r": "ES-CN", "fuente": "Cabildo de Tenerife (CC BY 4.0)",
+    {"id": "tfe", "tipo": "wc", "ciudad": "", "r": "ES-CN", "fuente": "Cabildo de Tenerife (CC BY 4.0)", "zona": 28,
      "url": "https://datos.tenerife.es/ckan/dataset/97d6af67-4c9b-41ef-a1fd-cb7c55dbff95/resource/b82359b6-e744-4a41-9d7b-abad35ad2a82/download/aseos-accesibles-de-uso-publico.csv",
      "extra": {"wc": True}},
     {"id": "vvsd", "tipo": "dog", "ciudad": "Villanueva de la Serena", "r": "ES-EX", "fuente": "Ayuntamiento de Villanueva de la Serena (datos abiertos)",
@@ -62,7 +62,11 @@ def filas_csv(t):
     return list(csv.DictReader(io.StringIO(t), delimiter=sep))
 
 
-def utm_a_latlon(x, y, zona=30):
+ZONA = [30]
+
+
+def utm_a_latlon(x, y, zona=None):
+    zona = zona or ZONA[0]
     from pyproj import Transformer
     tr = Transformer.from_crs(f"EPSG:258{zona}", "EPSG:4326", always_xy=True)
     lon, lat = tr.transform(x, y)
@@ -268,6 +272,8 @@ def nombre_de(f, r):
         return str(r.get("NOMBRE", "")).title()[:80]
     if f["id"] == "dss":
         return str(r.get("Tipo", "") or "Aseo público")[:40] + (" · " + str(r.get("Izena", "")).replace("WC ", "") if r.get("Izena") else "")
+    if f["id"] == "tfe":
+        return "Aseo accesible de uso público"
     if f["id"] == "navd":
         return str(r.get("ZECAN", "") or "Zona canina")[:80]
     if f["id"] == "pfd":
@@ -281,11 +287,18 @@ def nombre_de(f, r):
 
 def main():
     todos = []
+    try:
+        previos = json.load(open(OUT, encoding="utf-8")).get("e", [])
+    except Exception:
+        previos = []
     for f in FUENTES:
+        ZONA[0] = f.get("zona", 30)
         try:
             filas = leer(bajar(f["url"]))
         except Exception as e:
-            print(f"{f['id']}: ERROR {e}")
+            guardados = [u for u in previos if re.match(rf"m{f['id']}\d+$", u.get("id", ""))]
+            todos.extend(guardados)
+            print(f"{f['id']}: ERROR {e}; se conservan {len(guardados)} guardados")
             continue
         if EXPLORAR:
             print(f"== {f['id']} ({f['ciudad']}) {len(filas)} filas")
