@@ -59,6 +59,7 @@ html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,Roboto,sans
 .esc{display:inline-flex;gap:2px;vertical-align:middle}.esc svg{width:22px;height:22px}
 .rate{display:flex;gap:4px;margin:4px 0 10px}.rate button{border:0;background:#f3f5f7;border-radius:10px;padding:6px;min-width:46px;min-height:46px}
 .rate button svg{width:30px;height:30px}
+.sv{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:8px 0 2px;border:1px solid #cfd6dd;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}.sv svg{width:20px;height:20px}
 .ost{display:inline-block;font-weight:700;font-size:14px;border-radius:8px;padding:3px 9px;margin:0 0 8px}.ost.on{background:#e3f4ea;color:#1b6b3f}.ost.off{background:#fbe5e3;color:#a1251b}
 .gone{background:#fff4d6;border-radius:10px;padding:8px 10px;font-size:14px;margin:4px 0 8px}
 #bGone{display:block;width:100%;border:1px dashed #b9c2cc;background:#f7f9fb;color:var(--ink);border-radius:12px;min-height:46px;padding:10px 12px;font-size:14px;font-weight:600;line-height:1.35;margin-top:18px;text-align:center}#bGone:disabled{opacity:.8}
@@ -391,6 +392,7 @@ function show(p){
    <div class="rows">${rows.map(r=>`<div class="row"><b>${r[0]}</b><span>${r[1]}</span></div>`).join('')}</div>
    <div class="btns"><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=walking">Cómo llegar</a>
    <a class="btn sec" target="_blank" rel="noopener" href="https://www.openstreetmap.org/${p.id}">Ver o corregir datos</a></div>
+   <a class="sv" target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat},${p.lon}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="5" r="2.5"/><path d="M9 21v-6H7.5v-4.5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2V15H15v6"/></svg>Ver el sitio en Street View</a>
    <div id="cbox">${comHTML(p)}</div>`;
   bindForm(p);
   sheet.classList.add('open');
@@ -413,6 +415,7 @@ function showDog(p){
    <div class="rows">${rows.map(r=>`<div class="row"><b>${r[0]}</b><span>${r[1]}</span></div>`).join('')}</div>
    <div class="btns"><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=walking">Cómo llegar</a>
    <a class="btn sec" target="_blank" rel="noopener" href="https://www.openstreetmap.org/${p.id}">Ver o corregir datos</a></div>
+   <a class="sv" target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat},${p.lon}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="5" r="2.5"/><path d="M9 21v-6H7.5v-4.5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2V15H15v6"/></svg>Ver el sitio en Street View</a>
    <div id="cbox">${comHTML(p)}</div>`;
   bindForm(p); sheet.classList.add('open');
 }
