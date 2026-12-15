@@ -19,6 +19,7 @@ UA = "RutaDelBaKagao/3.1 (github.com/jiasamsung1-art/Ruta-del-BaKagao)"
 
 def query(code, filtros):
     partes = "".join(f'{t}{f}(area.a);' for f in filtros for t in ("node", "way", "relation"))
+    partes += 'node["place"~"^(city|town|village)$"]["name"](area.a);'
     q = f'[out:json][timeout:120];area["ISO3166-2"="{code}"]->.a;({partes});out center tags;'
     data = urllib.parse.urlencode({"data": q}).encode()
     for intento in range(3):
@@ -33,6 +34,27 @@ def query(code, filtros):
             time.sleep(10 + 5 * intento)
     return None
 
+PESO = {"city": 3.0, "town": 1.6, "village": 1.0}
+
+
+def es_del_tipo(t, filtros):
+    for f in filtros:
+        k, v = f.strip('[]').replace('"', '').split("=")
+        if t.get(k) == v:
+            return True
+    return False
+
+
+def localidad(lat, lon, lugares):
+    """Localidad más cercana, dando más peso a ciudades y villas que a pueblos pequeños."""
+    mejor, dmin = "", 1e9
+    for nombre, la, lo, tipo in lugares:
+        d = ((la - lat) ** 2 + ((lo - lon) * 0.75) ** 2) / (PESO.get(tipo, 1.0) ** 2)
+        if d < dmin:
+            mejor, dmin = nombre, d
+    return mejor
+
+
 def descargar(fichero, filtros):
     out = os.path.join(DIR, fichero)
     nuevos, ts, fallos = {}, "", []
@@ -44,12 +66,19 @@ def descargar(fichero, filtros):
             fallos.append(code); print(f"AVISO: no se pudo descargar {code} para {fichero}", flush=True); continue
         ts = d.get("osm3s", {}).get("timestamp_osm_base", ts)
         n = 0
+        lugares = [(e["tags"]["name"], e["lat"], e["lon"], e["tags"].get("place")) for e in d.get("elements", [])
+                   if e.get("type") == "node" and "place" in e.get("tags", {}) and "lat" in e]
         for e in d.get("elements", []):
             key = e["type"][0] + str(e["id"])
             lat = e.get("lat", e.get("center", {}).get("lat")); lon = e.get("lon", e.get("center", {}).get("lon"))
             t = e.get("tags", {})
-            if key in nuevos or lat is None or t.get("access") in ("private", "no"): continue
-            nuevos[key] = [key, round(lat, 5), round(lon, 5), {k: v for k, v in t.items() if k in KEEP}]; n += 1
+            if key in nuevos or lat is None or t.get("access") in ("private", "no") or not es_del_tipo(t, filtros): continue
+            et = {k: v for k, v in t.items() if k in KEEP}
+            et["_r"] = code
+            c = t.get("addr:city") or localidad(lat, lon, lugares)
+            if c:
+                et["_c"] = c
+            nuevos[key] = [key, round(lat, 5), round(lon, 5), et]; n += 1
         print(f"{fichero} {code}: {n}", flush=True)
         time.sleep(5)
     viejos = {}

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Estadísticas · Ruta del BaKagao</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--blue:#0b5fa5;--green:#2e7d32;--ink:#16202b;--muted:#5b6672;--line:#e3e7ec;--bg:#f4f6f8;--acc:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--blue);color:#fff;padding:16px 20px}
+header h1{margin:0;font-size:22px}
+header p{margin:2px 0 0;opacity:.85;font-size:14px}
+main{max-width:1240px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:14px;box-shadow:0 1px 3px #0001;padding:16px;margin-bottom:16px}
+#login{max-width:380px;margin:60px auto}
+#login input{width:100%;font-size:16px;padding:12px;border:1px solid #cfd6dd;border-radius:10px;margin:8px 0}
+button,select,input{font:inherit}
+.btn{border:0;border-radius:10px;background:var(--blue);color:#fff;font-weight:700;padding:10px 16px;min-height:44px;cursor:pointer}
+.btn.sec{background:#eef1f4;color:var(--ink)}
+#err{color:#a1251b;min-height:20px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.bar label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:4px}
+.bar select,.bar input{padding:9px 10px;border:1px solid #cfd6dd;border-radius:10px;min-height:42px;font-size:15px;background:#fff}
+.bar .sp{flex:1}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 1px 3px #0001}
+.kpi b{display:block;font-size:28px;line-height:1.1}
+.kpi span{font-size:13px;color:var(--muted)}
+h2{font-size:17px;margin:0 0 10px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{font-size:12px;color:var(--muted);font-weight:600;cursor:pointer;user-select:none;position:sticky;top:0;background:#fff}
+th.on{color:var(--blue)}
+tr:hover td{background:#f7f9fb}
+.grp th{cursor:default;text-align:center;border-bottom:0;color:var(--ink);font-size:12px}
+#chart{display:flex;align-items:end;gap:2px;height:150px;border-bottom:1px solid var(--line);padding-top:8px}
+#chart div{flex:1;background:var(--blue);border-radius:3px 3px 0 0;min-height:1px;position:relative}
+#chart div:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:12px;padding:3px 6px;border-radius:6px;white-space:nowrap;margin-bottom:4px}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
+.note{font-size:13px;color:var(--muted)}
+.two{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+#app{display:none}
+</style>
+</head>
+<body>
+<header><h1>Estadísticas · Ruta del BaKagao y BaKaGuau</h1><p>Uso anónimo, interés, comunidad y cobertura por localidad</p></header>
+<main>
+<div id="login" class="card">
+  <h2>Acceso privado</h2>
+  <form id="lf"><input id="pw" type="password" placeholder="Contraseña" autocomplete="current-password"><button class="btn" type="submit">Entrar</button></form>
+  <div id="err"></div>
+</div>
+
+<div id="app">
+  <div class="card bar">
+    <label>Periodo<select id="fP"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="0">Todo</option></select></label>
+    <label>Ruta<select id="fR"><option value="">Las dos</option><option value="kagao">BaKagao (baños)</option><option value="guau">BaKaGuau (pipicanes)</option></select></label>
+    <label>Comunidad<select id="fC"><option value="">Todas</option></select></label>
+    <label>Localidad<input id="fQ" type="search" placeholder="Buscar…"></label>
+    <span class="sp"></span>
+    <button class="btn sec" id="xl" type="button">Exportar localidades (CSV)</button>
+    <button class="btn sec" id="xp" type="button">Exportar lugares más vistos (CSV)</button>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="two" style="margin-top:16px">
+    <div class="card"><h2 id="chT">Actividad diaria</h2><div id="chart"></div><div class="axis"><span id="ax0"></span><span id="ax1"></span></div><p class="note">Aperturas + fichas abiertas + búsquedas por día.</p></div>
+    <div class="card"><h2>Lugares más vistos</h2><div class="scroll"><table id="tp"></table></div></div>
+  </div>
+
+  <div class="card"><h2>Ranking de localidades</h2><p class="note" id="rnote"></p><div class="scroll" style="max-height:640px;overflow:auto"><table id="tl"></table></div></div>
+  <p class="note">Los eventos no contienen datos personales ni la ubicación del usuario: solo la localidad del mapa, del lugar consultado o de la búsqueda. Las valoraciones y los lugares añadidos se cuentan desde su publicación. La cobertura sale de OpenStreetMap y de los datos abiertos municipales.</p>
+</div>
+</main>
+<script>
+{
+const API='https://n8n.proyectosgu.com/webhook/';
+const CCAA={'ES-AN':'Andalucía','ES-AR':'Aragón','ES-AS':'Asturias','ES-IB':'Illes Balears','ES-CN':'Canarias','ES-CB':'Cantabria','ES-CL':'Castilla y León','ES-CM':'Castilla-La Mancha','ES-CT':'Cataluña','ES-EX':'Extremadura','ES-GA':'Galicia','ES-MD':'Madrid','ES-MC':'Murcia','ES-NC':'Navarra','ES-PV':'País Vasco','ES-RI':'La Rioja','ES-VC':'C. Valenciana','ES-CE':'Ceuta','ES-ML':'Melilla'};
+const COLS=[['c','Localidad'],['r','Comunidad'],['abrir','Aperturas'],['buscar','Búsquedas'],['ficha','Fichas'],['como_llegar','Cómo llegar'],['app','% app'],['val','Valoraciones'],['nota','Nota media'],['add','Añadidos'],['gone','Ya no existe'],['wc','Baños'],['baby','Cambiador'],['acc','Accesibles'],['free','Gratuitos'],['dog','Pipicanes']];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+let S=null, places=new Map(), cover=new Map(), coms=[], lugares=[], sortK='abrir', sortD=-1;
+
+async function getJ(u,o){const r=await fetch(u,o);if(!r.ok)throw r.status;return r.json()}
+const ck=(c,r)=>(c||'Sin localidad')+'|'+(r||'');
+
+function addPlace(id,lat,lon,t,city,region,ruta,name){
+  places.set(id,{lat,lon,city,region,ruta,name:name||''});
+  const k=ck(city,region);const o=cover.get(k)||{wc:0,baby:0,acc:0,free:0,dog:0};
+  if(ruta==='guau')o.dog++;else{o.wc++;if(t.baby)o.baby++;if(t.acc)o.acc++;if(t.free)o.free++}
+  cover.set(k,o);
+}
+function nearest(lat,lon){let b=null,d=1e9;for(const p of places.values()){if(!p.city)continue;const x=Math.abs(p.lat-lat)+Math.abs(p.lon-lon);if(x<d){d=x;b=p}}return d<0.3?b:null}
+
+async function loadAll(k){
+  const [st,data,dogs,muni,cm,lg]=await Promise.all([
+    getJ(API+'bakagao-estadisticas?k='+encodeURIComponent(k)),
+    getJ('data.json').catch(()=>({e:[]})),getJ('dogs.json').catch(()=>({e:[]})),getJ('muni.json').catch(()=>({e:[]})),
+    getJ(API+'bakagao-comentarios').catch(()=>({c:[]})),getJ(API+'bakagao-lugares').catch(()=>({l:[]}))]);
+  if(!st.ok)throw 401;
+  S=st;
+  for(const [id,lat,lon,t] of data.e){const y=v=>v&&v!=='no';addPlace(id,lat,lon,{baby:y(t.changing_table)||t['diaper:female']==='yes',acc:y(t['toilets:wheelchair']||t.wheelchair),free:t.fee==='no'},t._c,t._r,'kagao',t.name)}
+  for(const [id,lat,lon,t] of dogs.e)addPlace(id,lat,lon,{},t._c,t._r,'guau',t.name);
+  for(const u of muni.e)addPlace(u.id,u.lat,u.lon,{baby:u.d.baby,acc:u.d.wc,free:u.d.free},u.c,u.r,u.t==='dog'?'guau':'kagao',u.n);
+  lugares=(lg.l||[]).map(u=>{const n=nearest(u.lat,u.lon);const id='u'+u.id;places.set(id,{lat:u.lat,lon:u.lon,city:n?n.city:'',region:n?n.region:'',ruta:u.tipo==='dog'?'guau':'kagao',name:u.nombre||''});return {...u,id,city:n?n.city:'',region:n?n.region:'',ruta:u.tipo==='dog'?'guau':'kagao'}});
+  coms=cm.c||[];
+  const regs=new Set([...S.e.map(x=>x.r),...[...places.values()].map(p=>p.region)].filter(Boolean));
+  $('fC').innerHTML='<option value="">Todas</option>'+[...regs].sort((a,b)=>(CCAA[a]||a).localeCompare(CCAA[b]||b)).map(r=>`<option value="${esc(r)}">${esc(CCAA[r]||r)}</option>`).join('');
+}
+
+function since(){const d=+$('fP').value;if(!d)return '';const t=new Date(Date.now()-new Date().getTimezoneOffset()*6e4-(d-1)*864e5);return t.toISOString().slice(0,10)}
+function rows(){
+  const from=since(),ruta=$('fR').value,reg=$('fC').value,q=$('fQ').value.trim().toLowerCase();
+  const m=new Map();const get=(c,r)=>{const k=ck(c,r);let o=m.get(k);if(!o){const [cc,rr]=k.split('|');o={c:cc,r:rr,abrir:0,buscar:0,ficha:0,como_llegar:0,appn:0,tot:0,val:0,ns:0,nn:0,add:0,gone:0,wc:0,baby:0,acc:0,free:0,dog:0};m.set(k,o)}return o};
+  const days=new Map();
+  for(const x of S.e){if(from&&x.d<from)continue;if(ruta&&x.m!==ruta)continue;if(reg&&x.r!==reg)continue;const o=get(x.c,x.r);o[x.t]+=x.n;o.tot+=x.n;if(x.p==='app')o.appn+=x.n;if(x.t!=='como_llegar')days.set(x.d,(days.get(x.d)||0)+x.n)}
+  for(const c of coms){if(from&&String(c.f).slice(0,10)<from)continue;const p=places.get(c.wc);if(!p)continue;if(ruta&&p.ruta!==ruta)continue;if(reg&&p.region!==reg)continue;const o=get(p.city,p.region);if(c.x)o.gone++;else{o.val++;if(c.n){o.ns+=c.n;o.nn++}}}
+  for(const u of lugares){if(from&&String(u.f).slice(0,10)<from)continue;if(ruta&&u.ruta!==ruta)continue;if(reg&&u.region!==reg)continue;get(u.city,u.region).add++}
+  for(const [k,v] of cover){const [c,r]=k.split('|');if(reg&&r!==reg)continue;const o=get(c,r);if(ruta!=='guau'){o.wc+=v.wc;o.baby+=v.baby;o.acc+=v.acc;o.free+=v.free}if(ruta!=='kagao')o.dog+=v.dog}
+  let out=[...m.values()].map(o=>({...o,app:o.tot?Math.round(o.appn/o.tot*100):0,nota:o.nn?+(o.ns/o.nn).toFixed(1):0}));
+  if(q)out=out.filter(o=>o.c.toLowerCase().includes(q));
+  return {out,days};
+}
+
+function render(){
+  const {out,days}=rows();
+  const sum=k=>out.reduce((a,o)=>a+(o[k]||0),0);
+  const act=out.filter(o=>o.abrir+o.buscar+o.ficha>0).length;
+  const K=[['Aperturas',sum('abrir')],['Búsquedas',sum('buscar')],['Fichas abiertas',sum('ficha')],['Cómo llegar',sum('como_llegar')],['Valoraciones',sum('val')],['Lugares añadidos',sum('add')],['Localidades con actividad',act],['Baños / pipicanes',sum('wc')+' / '+sum('dog')]];
+  $('kpis').innerHTML=K.map(k=>`<div class="kpi"><b>${esc(typeof k[1]==='number'?k[1].toLocaleString('es-ES'):k[1])}</b><span>${k[0]}</span></div>`).join('');
+  // chart
+  const from=since()||[...days.keys()].sort()[0]||new Date().toISOString().slice(0,10);const list=[];
+  const end=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);for(let d=new Date(from+'T12:00:00Z');;d=new Date(d.getTime()+864e5)){const k=d.toISOString().slice(0,10);if(k>end)break;list.push([k,days.get(k)||0])}
+  const mx=Math.max(1,...list.map(x=>x[1]));
+  $('chart').innerHTML=list.map(([k,v])=>`<div style="height:${v/mx*100}%" data-t="${esc(k.slice(8)+'/'+k.slice(5,7))}: ${v}"></div>`).join('');
+  $('ax0').textContent=list.length?list[0][0].split('-').reverse().join('/'):'';$('ax1').textContent=list.length?list.at(-1)[0].split('-').reverse().join('/'):'';
+  // ranking
+  out.sort((a,b)=>{const x=a[sortK],y=b[sortK];return (typeof x==='string'?x.localeCompare(y):(x-y))*sortD||b.abrir-a.abrir});
+  $('rnote').textContent=`${out.length.toLocaleString('es-ES')} localidades. Pulsa una columna para ordenar.`;
+  $('tl').innerHTML='<thead><tr class="grp"><th></th><th></th><th colspan="5">Uso e interés</th><th colspan="4">Comunidad</th><th colspan="5">Cobertura</th></tr><tr>'+COLS.map(([k,l])=>`<th data-k="${k}" class="${k===sortK?'on':''}">${l}${k===sortK?(sortD<0?' ↓':' ↑'):''}</th>`).join('')+'</tr></thead><tbody>'+
+    out.slice(0,500).map(o=>'<tr>'+COLS.map(([k])=>`<td>${esc(k==='r'?(CCAA[o.r]||o.r):k==='app'?(o.tot?o.app+' %':''):k==='nota'?(o.nota?String(o.nota).replace('.',','):''):(typeof o[k]==='number'?(o[k]?o[k].toLocaleString('es-ES'):''):o[k]))}</td>`).join('')+'</tr>').join('')+'</tbody>';
+  // top places
+  const top=topPlaces().slice(0,15);
+  $('tp').innerHTML='<thead><tr><th>Lugar</th><th>Localidad</th><th>Fichas</th><th>Cómo llegar</th></tr></thead><tbody>'+(top.length?top.map(t=>`<tr><td title="${esc(t.id)}">${esc(t.name||(t.ruta==='guau'?'Pipicán':'Baño')+' sin nombre')}</td><td>${esc(t.city)}</td><td>${t.ficha}</td><td>${t.como_llegar}</td></tr>`).join(''):'<tr><td colspan="4" style="text-align:left">Aún sin datos</td></tr>')+'</tbody>';
+}
+function topPlaces(){
+  const from=since(),ruta=$('fR').value,reg=$('fC').value,m=new Map();
+  for(const x of S.l||[]){if(from&&x.d<from)continue;const p=places.get(x.id)||{};if(ruta&&p.ruta&&p.ruta!==ruta)continue;if(reg&&p.region!==reg)continue;const o=m.get(x.id)||{id:x.id,name:p.name||'',ruta:p.ruta||'',city:p.city||'',region:p.region||'',ficha:0,como_llegar:0,lat:p.lat,lon:p.lon};o[x.t]+=x.n;m.set(x.id,o)}
+  return [...m.values()].sort((a,b)=>b.ficha-a.ficha||b.como_llegar-a.como_llegar);
+}
+function csv(name,head,data){
+  const q=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const txt='﻿'+[head.map(q).join(';'),...data.map(r=>r.map(q).join(';'))].join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+}
+const stamp=()=>`${$('fP').value==='0'?'todo':$('fP').value+'dias'}_${new Date().toISOString().slice(0,10)}`;
+$('xl').onclick=()=>{const {out}=rows();csv(`localidades_${stamp()}.csv`,COLS.map(c=>c[1]),out.map(o=>COLS.map(([k])=>k==='r'?(CCAA[o.r]||o.r):k==='nota'?String(o.nota).replace('.',','):o[k])))};
+$('xp').onclick=()=>{csv(`lugares_${stamp()}.csv`,['Código','Nombre','Localidad','Comunidad','Latitud','Longitud','Fichas','Cómo llegar'],topPlaces().map(t=>[t.id,t.name,t.city,CCAA[t.region]||t.region,t.lat??'',t.lon??'',t.ficha,t.como_llegar]))};
+for(const id of ['fP','fR','fC'])$(id).onchange=render;$('fQ').oninput=render;
+$('tl').onclick=e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;if(k===sortK)sortD=-sortD;else{sortK=k;sortD=(k==='c'||k==='r')?1:-1}render()};
+
+async function enter(k){
+  $('err').textContent='Comprobando…';
+  try{await loadAll(k);try{sessionStorage.setItem('bk_k',k)}catch(e){}$('login').style.display='none';$('app').style.display='block';render()}
+  catch(e){$('err').textContent=e===401?'Contraseña incorrecta':'No se pudo conectar. Inténtalo de nuevo.';try{sessionStorage.removeItem('bk_k')}catch(x){}}
+}
+$('lf').onsubmit=e=>{e.preventDefault();enter($('pw').value.trim())};
+try{const k=sessionStorage.getItem('bk_k');if(k)enter(k)}catch(e){}
+}
+</script>
+</body>
+</html>

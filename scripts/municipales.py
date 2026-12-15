@@ -5,16 +5,16 @@ import csv, io, json, re, sys, urllib.request, zipfile
 OUT = "app/src/main/assets/www/muni.json"
 UA = {"User-Agent": "RutaDelBaKagao/3.3 (github.com/jiasamsung1-art/Ruta-del-BaKagao)"}
 FUENTES = [
-    {"id": "mad", "tipo": "wc", "ciudad": "Madrid", "fuente": "Ayuntamiento de Madrid (CC BY 4.0)",
+    {"id": "mad", "tipo": "wc", "ciudad": "Madrid", "r": "ES-MD", "fuente": "Ayuntamiento de Madrid (CC BY 4.0)",
      "url": "https://datos.madrid.es/dataset/300103-0-aseos-publicos-operativos/resource/300103-3-aseos-publicos-operativos-csv/download/aseos-sep.csv",
      "extra": {"free": True, "wc": True, "clean": True}},
-    {"id": "bcn", "tipo": "wc", "ciudad": "Barcelona", "fuente": "Ajuntament de Barcelona (CC BY 4.0)",
+    {"id": "bcn", "tipo": "wc", "ciudad": "Barcelona", "r": "ES-CT", "fuente": "Ajuntament de Barcelona (CC BY 4.0)",
      "url": "https://opendata-ajuntament.barcelona.cat/data/api/action/datastore_search?resource_id=d4333031-e42c-4d1a-9ad6-6254359b8f37&limit=5000"},
-    {"id": "vit", "tipo": "wc", "ciudad": "Vitoria-Gasteiz", "fuente": "Ayuntamiento de Vitoria-Gasteiz (CC BY 4.0)",
+    {"id": "vit", "tipo": "wc", "ciudad": "Vitoria-Gasteiz", "r": "ES-PV", "fuente": "Ayuntamiento de Vitoria-Gasteiz (CC BY 4.0)",
      "url": "https://www.vitoria-gasteiz.org/docs/j34/catalogo/02/10/banos_publicos_ciudad.zip"},
-    {"id": "madd", "tipo": "dog", "ciudad": "Madrid", "fuente": "Ayuntamiento de Madrid (CC BY 4.0)",
+    {"id": "madd", "tipo": "dog", "ciudad": "Madrid", "r": "ES-MD", "fuente": "Ayuntamiento de Madrid (CC BY 4.0)",
      "url": "https://datos.madrid.es/dataset/300094-0-areas-caninas/resource/300094-2-areas-caninas/download/300094-2-areas-caninas.csv"},
-    {"id": "mlgd", "tipo": "dog", "ciudad": "Málaga", "fuente": "Ayuntamiento de Málaga (CC BY 4.0)",
+    {"id": "mlgd", "tipo": "dog", "ciudad": "Málaga", "r": "ES-AN", "fuente": "Ayuntamiento de Málaga (CC BY 4.0)",
      "url": "https://datosabiertos.malaga.eu/recursos/ambiente/parquesCaninos/da_parquesCaninos-4326.csv"},
 ]
 EXPLORAR = "--explorar" in sys.argv
@@ -200,7 +200,7 @@ def main():
             if d is None:
                 continue
             todos.append({"id": f"m{f['id']}{i}", "t": f["tipo"], "lat": round(c[0], 6), "lon": round(c[1], 6),
-                          "n": nombre_de(f, r), "c": f["ciudad"], "s": f["fuente"], "d": d, "h": h[:160]})
+                          "n": nombre_de(f, r), "c": f["ciudad"], "r": f.get("r", ""), "s": f["fuente"], "d": d, "h": h[:160]})
             n += 1
         print(f"{f['id']}: {n} con coordenadas de {len(filas)}")
     if todos:

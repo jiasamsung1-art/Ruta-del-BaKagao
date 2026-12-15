@@ -196,7 +196,7 @@ function parse(el){
   const fee=t.fee==null?null:(t.fee==='no'?'no':'yes');
   return {id:el.type+'/'+el.id,lat,lon,name:t.name||t.description||'',baby,wc,fee,charge:t.charge,hours:t.opening_hours,
     unisex:t.unisex,male:t.male,female:t.female,operator:t.operator,loc:t.location||t['toilets:position'],level:t.level,
-    desc:t.name&&t.description?t.description:'',clean:/self.?clean|autolimp|sanisette|jcdecaux/i.test([t.name,t.operator,t.description,t.brand,t['toilets:self_cleaning'],t.self_cleaning].join(' '))||t.self_cleaning==='yes'||t['toilets:self_cleaning']==='yes',access:t.access,addr:[t['addr:street'],t['addr:housenumber']].filter(Boolean).join(' ')};
+    city:t._c||'',region:t._r||'',desc:t.name&&t.description?t.description:'',clean:/self.?clean|autolimp|sanisette|jcdecaux/i.test([t.name,t.operator,t.description,t.brand,t['toilets:self_cleaning'],t.self_cleaning].join(' '))||t.self_cleaning==='yes'||t['toilets:self_cleaning']==='yes',access:t.access,addr:[t['addr:street'],t['addr:housenumber']].filter(Boolean).join(' ')};
 }
 
 function parseDog(el){
@@ -205,7 +205,7 @@ function parseDog(el){
   const lat=el.lat??el.center?.lat, lon=el.lon??el.center?.lon;
   if(lat==null)return null;
   const b=v=>v==null?null:(v==='no'?'no':'yes');
-  return {id:el.type+'/'+el.id,lat,lon,kind:t.amenity==='dog_toilet'?'toilet':'park',name:t.name||'',desc:t.description||'',
+  return {id:el.type+'/'+el.id,lat,lon,city:t._c||'',region:t._r||'',kind:t.amenity==='dog_toilet'?'toilet':'park',name:t.name||'',desc:t.description||'',
     fenced:t.barrier==='fence'||t.fenced==='yes'?'yes':t.fenced==='no'?'no':null,water:b(t.drinking_water),lit:b(t.lit),
     surface:t.surface,hours:t.opening_hours,operator:t.operator,bags:t.vending&&/excrement|bag/.test(t.vending)?'yes':null,bin:b(t.waste_basket)};
 }
@@ -282,7 +282,11 @@ function comHTML(p){
    <button type="submit">Publicar valoración</button></form>
    <button type="button" id="bGone">Este ${mode==='guau'?'pipicán':'baño'} ya no existe</button>`;
 }
+function nearestKnown(lat,lon){let best=null,bd=Infinity;const q={lat,lon};for(const x of all){if(!x.city)continue;const d=Math.abs(x.lat-lat)+Math.abs(x.lon-lon);if(d<bd){bd=d;best=x}}return best&&bd<0.3?best:null}
+function placeOf(p){if(p.city)return {c:p.city,r:p.region};const n=nearestKnown(p.lat,p.lon);return n?{c:n.city,r:n.region}:{c:'',r:''}}
+function track(tipo,o){try{const b=new URLSearchParams({tipo,ruta:mode,ciudad:o.c||'',comunidad:o.r||'',lugar:o.lugar||'',plataforma:/BanosEspana\//.test(navigator.userAgent)?'app':'web'});if(!(navigator.sendBeacon&&navigator.sendBeacon(API+'bakagao-evento',b)))fetch(API+'bakagao-evento',{method:'POST',body:b,keepalive:true}).catch(()=>{})}catch(e){}}
 function bindForm(p){
+  {const w=placeOf(p);track('ficha',{...w,lugar:key(p)});const go=sc.querySelector('.btns .btn');if(go)go.addEventListener('click',()=>track('como_llegar',{...w,lugar:key(p)}))}
   {const st=openState(p.hours),sub=sc.querySelector('.sub');if(st!==null&&sub)sub.insertAdjacentHTML('afterend',`<div class="ost ${st?'on':'off'}">${st?'Abierto ahora':'Cerrado ahora'}</div>`)}
   if(p.src){sc.querySelector('.btn.sec')?.remove();const sub=sc.querySelector('.sub');if(sub)sub.insertAdjacentHTML('afterend',`<div class="note">Datos abiertos: ${esc(p.src)}</div>`)}
   if(p.user){sc.querySelector('.btn.sec')?.remove();const sub=sc.querySelector('.sub');if(sub)sub.insertAdjacentHTML('afterend',`<div class="note">Añadido por ${esc(p.autor||'un usuario')}${p.f?' el '+esc(fdate(p.f)):''}</div>`)}
@@ -449,8 +453,8 @@ function muniItems(osm){
   const near=m=>{const a=Math.round(m.lat*500),b=Math.round(m.lon*500);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const p of g.get((a+i)+'_'+(b+j))||[])if(dist(p,m)<40)return true;return false};
   return (muni||[]).filter(u=>u.t===t&&!near(u)).map(u=>{const d=u.d||{}, y=v=>v?'yes':null, id='muni/'+u.id.slice(1);
     return mode==='guau'
-      ?{id,lat:u.lat,lon:u.lon,kind:'park',name:u.n||'',desc:u.c,fenced:y(d.fenced),water:y(d.water),lit:y(d.lit),hours:u.h||null,src:u.s}
-      :{id,lat:u.lat,lon:u.lon,name:u.n||'',desc:u.c,baby:y(d.baby),wc:y(d.wc),fee:d.free?'no':d.fee?'yes':null,clean:!!d.clean,hours:u.h||null,src:u.s};});
+      ?{id,lat:u.lat,lon:u.lon,city:u.c||'',region:u.r||'',kind:'park',name:u.n||'',desc:u.c,fenced:y(d.fenced),water:y(d.water),lit:y(d.lit),hours:u.h||null,src:u.s}
+      :{id,lat:u.lat,lon:u.lon,city:u.c||'',region:u.r||'',name:u.n||'',desc:u.c,baby:y(d.baby),wc:y(d.wc),fee:d.free?'no':d.fee?'yes':null,clean:!!d.clean,hours:u.h||null,src:u.s};});
 }
 const combined=()=>{const o=merge(base);return o.concat(muniItems(o),userItems())};
 async function loadPlaces(){
@@ -492,6 +496,7 @@ async function geocode(q){
   return j.features.map(f=>({name:f.properties.name,sub:[f.properties.county,f.properties.state].filter(Boolean).join(', '),lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],bb:f.properties.extent&&[f.properties.extent[3],f.properties.extent[1],f.properties.extent[0],f.properties.extent[2]]}));
 }
 function goTo(p){
+  {const n=nearestKnown(p.lat,p.lon);track('buscar',{c:p.name,r:n?n.region:''})}
   resEl.style.display='none'; qEl.blur(); hide();
   if(p.bb&&p.bb[1]-p.bb[0]<1.5) map.fitBounds([[p.bb[0],p.bb[2]],[p.bb[1],p.bb[3]]],{maxZoom:16});
   else map.setView([p.lat,p.lon],14);
@@ -577,7 +582,7 @@ if(inApp)for(const a of document.querySelectorAll('a.dl'))a.remove();
  document.getElementById('gaX').onclick=()=>{ga.hidden=true;try{localStorage.setItem('bk_getapp','no')}catch(e){}};
  map.on('click',()=>{ga.hidden=true});}
 applyMode();
-load().then(()=>loadPlaces()).then(()=>loadComs()).then(()=>locate(()=>map.setView([me.lat,me.lon],14),true));
+load().then(()=>{setTimeout(()=>{let done=false;try{done=sessionStorage.getItem('bk_open')==='1';sessionStorage.setItem('bk_open','1')}catch(e){}if(done)return;const c=map.getCenter(),n=nearestKnown(c.lat,c.lng);track('abrir',n&&map.getZoom()>=10?{c:n.city,r:n.region}:{c:'',r:''})},5000)}).then(()=>loadPlaces()).then(()=>loadComs()).then(()=>locate(()=>map.setView([me.lat,me.lon],14),true));
 }
 </script>
 </body>
