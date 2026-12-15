@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Panel · Ruta del BaKagao</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--blue:#0b5fa5;--ink:#16202b;--muted:#5b6672;--bg:#f4f6f8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--blue);color:#fff;padding:16px 20px;display:flex;align-items:center;gap:12px}
+header h1{margin:0;font-size:22px;flex:1}header p{margin:2px 0 0;opacity:.85;font-size:14px}
+header a{color:#fff;font-size:14px;font-weight:600}
+main{max-width:860px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:14px;box-shadow:0 1px 3px #0001;padding:16px;margin-bottom:16px}
+#login{max-width:380px;margin:60px auto}
+#login input{width:100%;font-size:16px;padding:12px;border:1px solid #cfd6dd;border-radius:10px;margin:8px 0}
+h2{font-size:17px;margin:0 0 10px}
+.note{font-size:13px;color:var(--muted)}
+#err{color:#a1251b;min-height:20px}
+.btn{border:0;border-radius:10px;background:var(--blue);color:#fff;padding:10px 16px;min-height:44px;cursor:pointer;font:inherit;font-weight:700}
+.btn.sec{background:#eef1f4;color:var(--ink)}
+#app{display:none}
+#tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.tile{display:flex;gap:14px;align-items:flex-start;background:#fff;border-radius:14px;box-shadow:0 1px 3px #0001;padding:18px;color:inherit;text-decoration:none;border:2px solid transparent}
+.tile:hover,.tile:focus-visible{border-color:var(--blue)}
+.tile i{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;color:#fff;font-style:normal;font-size:22px}
+.tile b{display:block;font-size:17px}
+.tile .num{display:inline-block;margin-top:6px;font-weight:700;font-size:14px;padding:2px 9px;border-radius:999px;background:#eef1f4}
+.tile .num.alert{background:#fde8e6;color:#a1251b}
+.bar{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+</style>
+</head>
+<body>
+<header><div style="flex:1"><h1>Panel de administración</h1><p>Ruta del BaKagao y Ruta del BaKaGuau</p></div><a href="index.html" onclick="if(document.referrer.startsWith(location.origin)&&history.length>1){history.back();return false}">← Volver al mapa</a></header>
+<main>
+<div id="login" class="card" data-panel="1"></div>
+<div id="app">
+  <div id="tiles">
+    <a class="tile" href="estadisticas.html"><i style="background:#0b5fa5">📊</i><span><b>Estadísticas</b><span class="note">Uso, interés, comunidad y cobertura por localidad. Exportable a CSV.</span><br><span class="num" id="nEst">…</span></span></a>
+    <a class="tile" href="moderacion.html"><i style="background:#2e7d32">📷</i><span><b>Moderar fotos</b><span class="note">Aprueba o rechaza las fotos que envían los usuarios.</span><br><span class="num" id="nFot">…</span></span></a>
+  </div>
+  <div class="bar"><button class="btn sec" id="out" type="button">Cerrar sesión</button></div>
+</div>
+</main>
+<script src="acceso.js"></script>
+<script>
+{
+const API='https://n8n.proyectosgu.com/webhook/';
+const $=id=>document.getElementById(id);
+async function getJ(u){const r=await fetch(u,{cache:'no-store'});if(r.status===401)throw 401;if(!r.ok)throw r.status;return r.json()}
+const salir=bkLogin(API,$('login'),async t=>{
+  const q='?t='+encodeURIComponent(t);
+  const [m,e]=await Promise.all([getJ(API+'bakagao-moderar'+q),getJ(API+'bakagao-estadisticas'+q).catch(()=>null)]);
+  if(!m.ok)throw 401;
+  $('app').style.display='block';
+  const n=(m.p||[]).length;
+  $('nFot').textContent=n?`${n} pendiente${n>1?'s':''}`:'Nada pendiente';
+  $('nFot').classList.toggle('alert',n>0);
+  if(e&&e.ok){
+    const off=new Date().getTimezoneOffset()*6e4,from=new Date(Date.now()-off-6*864e5).toISOString().slice(0,10);
+    let a=0;for(const x of e.e||[])if(x.d>=from&&x.t==='abrir')a+=x.n||0;
+    $('nEst').textContent=`${a.toLocaleString('es-ES')} visita${a===1?'':'s'} en 7 días`;
+  }else $('nEst').textContent='Ver panel';
+});
+$('out').onclick=()=>salir();
+}
+</script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 // Acceso privado con doble factor (contraseña + código por correo) para los paneles de administración.
+// Solo panel.html pide la contraseña; las demás páginas privadas reutilizan la sesión o vuelven al panel.
 // Uso: bkLogin(API, elementoContenedor, async token => { ...cargar el panel...; si el token no vale, lanzar 401 })
 function bkLogin(API, box, onToken) {
   const KEY = 'bk_tok';
@@ -40,15 +41,18 @@ function bkLogin(API, box, onToken) {
       } catch (x) { err.textContent = 'No se pudo conectar. Inténtalo de nuevo.'; }
     };
   };
+  const esPanel = /panel\.html$/.test(location.pathname) || box.dataset.panel === '1';
+  const alPanel = () => location.replace('panel.html');
   const entrar = async t => {
     try { await onToken(t); box.style.display = 'none'; }
     catch (x) {
       try { sessionStorage.removeItem(KEY); } catch (y) {}
+      if (!esPanel) return alPanel();
       box.style.display = '';
       paso1(x === 401 ? 'La sesión ha caducado. Vuelve a entrar.' : 'No se pudo cargar el panel. Inténtalo de nuevo.');
     }
   };
   let s = null; try { s = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) {}
-  if (s && s.t && s.c > Date.now()) entrar(s.t); else paso1();
-  return () => { try { sessionStorage.removeItem(KEY); } catch (e) {} location.reload(); };
+  if (s && s.t && s.c > Date.now()) entrar(s.t); else if (esPanel) paso1(); else { alPanel(); }
+  return () => { try { sessionStorage.removeItem(KEY); } catch (e) {} esPanel ? location.reload() : alPanel(); };
 }

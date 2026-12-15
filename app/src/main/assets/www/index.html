@@ -36,8 +36,9 @@ html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,Roboto,sans
 #mmenu small{display:block;color:var(--muted);font-size:13px;font-weight:400}
 .mi{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font:700 12px system-ui;font-style:normal;flex:none}.mi svg{width:24px;height:24px}
 .pin svg{transform:rotate(45deg);width:15px;height:15px}
+#panel{flex:none;color:#fff;text-decoration:none;font-size:13px;font-weight:700;border:1.5px solid #fff9;border-radius:999px;padding:5px 11px;min-height:30px;display:inline-flex;align-items:center}#panel:active{background:#fff3}
 #top h1{margin:0;font-size:19px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
-#count{flex:none;white-space:nowrap;font-size:13px;font-weight:500;opacity:.9}
+#count{margin-left:auto;flex:none;white-space:nowrap;font-size:13px;font-weight:500;opacity:.9}
 #fbar{display:flex;gap:8px;align-items:center;margin-top:8px;position:relative}
 #fbtn{border:2px solid #ffffffaa;background:transparent;color:#fff;border-radius:12px;padding:0 14px;min-height:42px;font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px}
 #fbtn.on{background:#fff;color:var(--blue);border-color:#fff}
@@ -124,7 +125,7 @@ body.adding .fab{display:none}body.adding #cross,body.adding #addbar{display:blo
 </head>
 <body>
 <div id="top">
-  <h1><button id="mbtn" type="button" aria-expanded="false"><span id="mtitle">Ruta del BaKagao</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button> <span id="count">Cargando…</span>
+  <h1><button id="mbtn" type="button" aria-expanded="false"><span id="mtitle">Ruta del BaKagao</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button> <span id="count">Cargando…</span> <a id="panel" href="panel.html" title="Acceso de administración">Panel</a>
   <div id="mmenu" role="menu">
    <button type="button" data-m="kagao" role="menuitem"><i class="mi" style="background:#0b5fa5">WC</i><span><b>Ruta del BaKagao</b><small>Baños públicos</small></span></button>
    <button type="button" data-m="guau" role="menuitem"><i class="mi" style="background:#2e7d32"><svg viewBox="0 0 24 24" fill="#fff"><ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="6" cy="10" r="2.2"/><circle cx="10" cy="6.5" r="2.2"/><circle cx="14" cy="6.5" r="2.2"/><circle cx="18" cy="10" r="2.2"/></svg></i><span><b>Ruta del BaKaGuau</b><small>Pipicanes para perros</small></span></button>
