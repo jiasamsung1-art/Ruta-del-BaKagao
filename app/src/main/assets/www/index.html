@@ -61,6 +61,10 @@ html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,Roboto,sans
 .ost{display:inline-block;font-weight:700;font-size:14px;border-radius:8px;padding:3px 9px;margin:0 0 8px}.ost.on{background:#e3f4ea;color:#1b6b3f}.ost.off{background:#fbe5e3;color:#a1251b}
 .gone{background:#fff4d6;border-radius:10px;padding:8px 10px;font-size:14px;margin:4px 0 8px}
 #bGone{width:100%;border:1px solid #cfd6dd;background:#fff;color:#a1251b;border-radius:12px;min-height:46px;font-size:15px;font-weight:700;margin-top:14px}
+#phs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px}#phs img,#phs .ph{flex:none;width:96px;height:96px;border-radius:10px;object-fit:cover;background:#eef1f4}
+#bPhoto{width:100%;border:1px dashed #9aa6b2;background:#f7f9fb;color:var(--ink);border-radius:12px;min-height:46px;font-size:15px;font-weight:700;margin-top:6px}
+.phnote{font-size:12.5px;color:var(--muted);margin:6px 0 0}
+#zoom{position:fixed;inset:0;background:#000d;z-index:2000;display:none;align-items:center;justify-content:center}#zoom img{max-width:96%;max-height:90%;border-radius:8px}#zoom.on{display:flex}
 #cbox h3{margin:18px 0 6px;font-size:17px}
 .cm{border-top:1px solid #eef1f4;padding:10px 0}
 .cm .h{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);margin-bottom:3px}
@@ -142,6 +146,7 @@ body.adding .fab{display:none}body.adding #cross,body.adding #addbar{display:blo
 <button class="fab" id="bAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span id="addTxt">Añadir</span></button>
 <div id="cross"><div class="pin" style="--c:#e02020"></div></div>
 <div id="addbar"><p id="addMsg">Mueve el mapa hasta dejar el pin rojo sobre el sitio exacto</p><div><button id="addCancel" type="button">Cancelar</button><button id="addHere" type="button">Es aquí</button></div></div>
+<div id="zoom"><img alt="Foto del lugar"></div>
 <div id="sheet" role="dialog"><button id="close" aria-label="Cerrar">×</button><div id="sc"></div></div>
 
 <script src="leaflet.js"></script>
@@ -270,7 +275,13 @@ const fdate=f=>{try{return new Date(f).toLocaleDateString('es-ES',{day:'numeric'
 function comHTML(p){
   const list=coms[key(p)]||[], rated=list.filter(c=>c.n>0), gn=goneN(p);
   const avg=rated.length?rated.reduce((a,c)=>a+c.n,0)/rated.length:0;
-  return `<h3>Valoraciones${list.length?' ('+list.length+')':''}</h3>
+  const ph=photos[key(p)]||[];
+  return `<h3>Fotos${ph.length?' ('+ph.length+')':''}</h3>
+   ${ph.length?`<div id="phs">${ph.map(x=>`<img data-pid="${x.id}" alt="Foto de ${esc(p.name||'este lugar')}">`).join('')}</div>`:'<div class="unk">Aún no hay fotos.</div>'}
+   <input id="phIn" type="file" accept="image/*" hidden>
+   <button type="button" id="bPhoto">Añadir foto</button>
+   <p class="phnote">Las fotos se revisan antes de publicarse. Solo se aceptan fotos de la propia instalación, sin personas ni matrículas. Cualquier otra imagen se descartará.</p>
+   <h3>Valoraciones${list.length?' ('+list.length+')':''}</h3>
    ${gn?`<div class="gone">${gn===1?'1 persona dice':gn+' personas dicen'} que ya no existe. Si sigue ahí, valóralo para confirmarlo.</div>`:''}
    ${rated.length?`<div class="avg">${brushes(avg)} <b>${avg.toFixed(1).replace('.',',')}</b> de 5</div>`:''}
    ${list.length?list.map(c=>`<div class="cm"><div class="h"><span>${esc(c.a||'Anónimo')}</span><span>${esc(fdate(c.f))}</span></div>${c.n?brushes(c.n):''}${c.t?`<p>${esc(c.t)}</p>`:''}${c.x?'<span class="tag" style="background:#fbe5e3;color:#a1251b">Dice que ya no existe</span>':''}${c.al?'<span class="tag">Dice que es de autolimpieza</span>':''}</div>`).join(''):'<div class="unk">Aún no hay valoraciones. ¡Sé el primero!</div>'}
@@ -285,7 +296,20 @@ function comHTML(p){
 function nearestKnown(lat,lon){let best=null,bd=Infinity;const q={lat,lon};for(const x of all){if(!x.city)continue;const d=Math.abs(x.lat-lat)+Math.abs(x.lon-lon);if(d<bd){bd=d;best=x}}return best&&bd<0.3?best:null}
 function placeOf(p){if(p.city)return {c:p.city,r:p.region};const n=nearestKnown(p.lat,p.lon);return n?{c:n.city,r:n.region}:{c:'',r:''}}
 function track(tipo,o){try{const b=new URLSearchParams({tipo,ruta:mode,ciudad:o.c||'',comunidad:o.r||'',lugar:o.lugar||'',plataforma:/BanosEspana\//.test(navigator.userAgent)?'app':'web'});if(!(navigator.sendBeacon&&navigator.sendBeacon(API+'bakagao-evento',b)))fetch(API+'bakagao-evento',{method:'POST',body:b,keepalive:true}).catch(()=>{})}catch(e){}}
+let photos={};const phCache=new Map();
+async function loadPhotos(){try{photos=JSON.parse(localStorage.getItem('bk_fotos_v1'))||{}}catch(e){photos={}}
+  try{const r=await fetch(API+'bakagao-fotos',{cache:'no-store'});const j=await r.json();const m={};for(const x of j.p||[])(m[x.wc]=m[x.wc]||[]).push(x);photos=m;try{localStorage.setItem('bk_fotos_v1',JSON.stringify(photos))}catch(e){}}catch(e){}}
+async function photoSrc(id){if(phCache.has(id))return phCache.get(id);const r=await fetch(API+'bakagao-foto-ver?id='+id);const j=await r.json();phCache.set(id,j.src||'');return j.src||''}
+function shrink(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight,s=Math.min(1,1280/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);let q=.75,d=c.toDataURL('image/jpeg',q);while(d.length>850000&&q>.35){q-=.1;d=c.toDataURL('image/jpeg',q)}ok(d)};im.onerror=()=>{URL.revokeObjectURL(u);ko()};im.src=u})}
+const zoom=document.getElementById('zoom');zoom.onclick=()=>zoom.classList.remove('on');
 function bindForm(p){
+  for(const im of sc.querySelectorAll('#phs img'))photoSrc(im.dataset.pid).then(s=>{if(s)im.src=s;else im.remove()}).catch(()=>{});
+  {const ps=sc.querySelector('#phs');if(ps)ps.onclick=e=>{const im=e.target.closest('img');if(im&&im.src){zoom.querySelector('img').src=im.src;zoom.classList.add('on')}}}
+  {const bp=document.getElementById('bPhoto'),fi=document.getElementById('phIn');if(bp&&fi){bp.onclick=()=>fi.click();fi.onchange=async()=>{const f=fi.files&&fi.files[0];if(!f)return;bp.disabled=true;bp.textContent='Preparando foto…';
+    try{const d=await shrink(f);bp.textContent='Enviando…';const a=(document.getElementById('ca')||{}).value||'';
+      const r=await fetch(API+'bakagao-foto',{method:'POST',body:new URLSearchParams({wc:key(p),autor:a.trim(),foto:d})});const j=await r.json();if(!j.ok)throw 0;
+      bp.textContent='Foto enviada. Se revisará antes de publicarse';msg('Gracias. Tu foto se revisará antes de publicarse',5000)}
+    catch(e){bp.disabled=false;bp.textContent='No se pudo enviar. Reintentar'}fi.value=''}}}
   {const w=placeOf(p);track('ficha',{...w,lugar:key(p)});const go=sc.querySelector('.btns .btn');if(go)go.addEventListener('click',()=>track('como_llegar',{...w,lugar:key(p)}))}
   {const st=openState(p.hours),sub=sc.querySelector('.sub');if(st!==null&&sub)sub.insertAdjacentHTML('afterend',`<div class="ost ${st?'on':'off'}">${st?'Abierto ahora':'Cerrado ahora'}</div>`)}
   if(p.src){sc.querySelector('.btn.sec')?.remove();const sub=sc.querySelector('.sub');if(sub)sub.insertAdjacentHTML('afterend',`<div class="note">Datos abiertos: ${esc(p.src)}</div>`)}
@@ -380,7 +404,7 @@ function showDog(p){
 function hide(){sheet.classList.remove('open')}
 document.getElementById('close').onclick=hide;
 map.on('click',hide);
-window.onBack=()=>{if(document.body.classList.contains('adding')){endAdd();return true}if(mmenu.classList.contains('open')){closeM();return true}if(fp.classList.contains('open')){closeF();return true}if(resEl&&resEl.style.display==='block'){resEl.style.display='none';return true}if(sheet.classList.contains('open')){hide();return true}return false};
+window.onBack=()=>{if(zoom.classList.contains('on')){zoom.classList.remove('on');return true}if(document.body.classList.contains('adding')){endAdd();return true}if(mmenu.classList.contains('open')){closeM();return true}if(fp.classList.contains('open')){closeF();return true}if(resEl&&resEl.style.display==='block'){resEl.style.display='none';return true}if(sheet.classList.contains('open')){hide();return true}return false};
 
 const fp=document.getElementById('fpanel'), fb=document.getElementById('fbtn'), fsum=document.getElementById('fsum');
 const fopts=document.getElementById('fopts');
@@ -582,7 +606,7 @@ if(inApp)for(const a of document.querySelectorAll('a.dl'))a.remove();
  document.getElementById('gaX').onclick=()=>{ga.hidden=true;try{localStorage.setItem('bk_getapp','no')}catch(e){}};
  map.on('click',()=>{ga.hidden=true});}
 applyMode();
-load().then(()=>{setTimeout(()=>{let done=false;try{done=sessionStorage.getItem('bk_open')==='1';sessionStorage.setItem('bk_open','1')}catch(e){}if(done)return;const c=map.getCenter(),n=nearestKnown(c.lat,c.lng);track('abrir',n&&map.getZoom()>=10?{c:n.city,r:n.region}:{c:'',r:''})},5000)}).then(()=>loadPlaces()).then(()=>loadComs()).then(()=>locate(()=>map.setView([me.lat,me.lon],14),true));
+load().then(()=>{setTimeout(()=>{let done=false;try{done=sessionStorage.getItem('bk_open')==='1';sessionStorage.setItem('bk_open','1')}catch(e){}if(done)return;const c=map.getCenter(),n=nearestKnown(c.lat,c.lng);track('abrir',n&&map.getZoom()>=10?{c:n.city,r:n.region}:{c:'',r:''})},5000)}).then(()=>loadPlaces()).then(()=>loadPhotos()).then(()=>loadComs()).then(()=>locate(()=>map.setView([me.lat,me.lon],14),true));
 }
 </script>
 </body>

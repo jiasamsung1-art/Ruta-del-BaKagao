@@ -16,7 +16,7 @@ header p{margin:2px 0 0;opacity:.85;font-size:14px}
 main{max-width:1240px;margin:0 auto;padding:16px}
 .card{background:#fff;border-radius:14px;box-shadow:0 1px 3px #0001;padding:16px;margin-bottom:16px}
 #login{max-width:380px;margin:60px auto}
-#login input{width:100%;font-size:16px;padding:12px;border:1px solid #cfd6dd;border-radius:10px;margin:8px 0}
+#login input{letter-spacing:.02em;width:100%;font-size:16px;padding:12px;border:1px solid #cfd6dd;border-radius:10px;margin:8px 0}
 button,select,input{font:inherit}
 .btn{border:0;border-radius:10px;background:var(--blue);color:#fff;font-weight:700;padding:10px 16px;min-height:44px;cursor:pointer}
 .btn.sec{background:#eef1f4;color:var(--ink)}
@@ -51,11 +51,7 @@ tr:hover td{background:#f7f9fb}
 <body>
 <header><h1>Estadísticas · Ruta del BaKagao y BaKaGuau</h1><p>Uso anónimo, interés, comunidad y cobertura por localidad</p></header>
 <main>
-<div id="login" class="card">
-  <h2>Acceso privado</h2>
-  <form id="lf"><input id="pw" type="password" placeholder="Contraseña" autocomplete="current-password"><button class="btn" type="submit">Entrar</button></form>
-  <div id="err"></div>
-</div>
+<div id="login" class="card"></div>
 
 <div id="app">
   <div class="card bar">
@@ -64,7 +60,9 @@ tr:hover td{background:#f7f9fb}
     <label>Comunidad<select id="fC"><option value="">Todas</option></select></label>
     <label>Localidad<input id="fQ" type="search" placeholder="Buscar…"></label>
     <span class="sp"></span>
+    <a class="btn sec" href="moderacion.html" style="text-decoration:none;display:inline-flex;align-items:center">Moderar fotos</a>
     <button class="btn sec" id="xl" type="button">Exportar localidades (CSV)</button>
+    <button class="btn sec" id="out" type="button">Salir</button>
     <button class="btn sec" id="xp" type="button">Exportar lugares más vistos (CSV)</button>
   </div>
 
@@ -79,6 +77,7 @@ tr:hover td{background:#f7f9fb}
   <p class="note">Los eventos no contienen datos personales ni la ubicación del usuario: solo la localidad del mapa, del lugar consultado o de la búsqueda. Las valoraciones y los lugares añadidos se cuentan desde su publicación. La cobertura sale de OpenStreetMap y de los datos abiertos municipales.</p>
 </div>
 </main>
+<script src="acceso.js"></script>
 <script>
 {
 const API='https://n8n.proyectosgu.com/webhook/';
@@ -101,7 +100,7 @@ function nearest(lat,lon){let b=null,d=1e9;for(const p of places.values()){if(!p
 
 async function loadAll(k){
   const [st,data,dogs,muni,cm,lg]=await Promise.all([
-    getJ(API+'bakagao-estadisticas?k='+encodeURIComponent(k)),
+    getJ(API+'bakagao-estadisticas?t='+encodeURIComponent(k)),
     getJ('data.json').catch(()=>({e:[]})),getJ('dogs.json').catch(()=>({e:[]})),getJ('muni.json').catch(()=>({e:[]})),
     getJ(API+'bakagao-comentarios').catch(()=>({c:[]})),getJ(API+'bakagao-lugares').catch(()=>({l:[]}))]);
   if(!st.ok)throw 401;
@@ -166,13 +165,8 @@ $('xp').onclick=()=>{csv(`lugares_${stamp()}.csv`,['Código','Nombre','Localidad
 for(const id of ['fP','fR','fC'])$(id).onchange=render;$('fQ').oninput=render;
 $('tl').onclick=e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;if(k===sortK)sortD=-sortD;else{sortK=k;sortD=(k==='c'||k==='r')?1:-1}render()};
 
-async function enter(k){
-  $('err').textContent='Comprobando…';
-  try{await loadAll(k);try{sessionStorage.setItem('bk_k',k)}catch(e){}$('login').style.display='none';$('app').style.display='block';render()}
-  catch(e){$('err').textContent=e===401?'Contraseña incorrecta':'No se pudo conectar. Inténtalo de nuevo.';try{sessionStorage.removeItem('bk_k')}catch(x){}}
-}
-$('lf').onsubmit=e=>{e.preventDefault();enter($('pw').value.trim())};
-try{const k=sessionStorage.getItem('bk_k');if(k)enter(k)}catch(e){}
+const salir=bkLogin(API,$('login'),async t=>{await loadAll(t);$('app').style.display='block';render()});
+$('out').onclick=()=>salir();
 }
 </script>
 </body>

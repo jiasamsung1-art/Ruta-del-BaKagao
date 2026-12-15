@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Moderación de fotos · Ruta del BaKagao</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--blue:#0b5fa5;--ink:#16202b;--muted:#5b6672;--line:#e3e7ec;--bg:#f4f6f8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--blue);color:#fff;padding:16px 20px}
+header h1{margin:0;font-size:22px}header p{margin:2px 0 0;opacity:.85;font-size:14px}
+main{max-width:1240px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:14px;box-shadow:0 1px 3px #0001;padding:16px;margin-bottom:16px}
+#login{max-width:380px;margin:60px auto}
+#login input{width:100%;font-size:16px;padding:12px;border:1px solid #cfd6dd;border-radius:10px;margin:8px 0}
+h2{font-size:17px;margin:0 0 10px}
+.note{font-size:13px;color:var(--muted)}
+#err{color:#a1251b;min-height:20px}
+.btn{border:0;border-radius:10px;background:var(--blue);color:#fff;font-weight:700;padding:10px 16px;min-height:44px;cursor:pointer;font:inherit;font-weight:700}
+.btn.sec{background:#eef1f4;color:var(--ink)}
+.btn.ok{background:#1b8f5a}.btn.no{background:#c0392b}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar .sp{flex:1}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.ph{background:#fff;border-radius:14px;box-shadow:0 1px 3px #0001;overflow:hidden;display:flex;flex-direction:column}
+.ph img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#dde2e7;cursor:zoom-in}
+.ph .in{padding:12px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
+.ph b{font-size:16px}
+.ph .acts{display:flex;gap:8px;margin-top:8px}.ph .acts .btn{flex:1}
+.ph a{color:var(--blue)}
+#zoom{position:fixed;inset:0;background:#000e;display:none;align-items:center;justify-content:center;z-index:9}#zoom.on{display:flex}#zoom img{max-width:96%;max-height:94%}
+#app{display:none}
+.empty{text-align:center;padding:40px 16px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header><h1>Moderación de fotos</h1><p>Solo se publican las fotos que apruebes. Las rechazadas se borran.</p></header>
+<main>
+<div id="login" class="card"></div>
+<div id="app">
+  <div class="card bar">
+    <strong id="cnt">Cargando…</strong><span class="sp"></span>
+    <a class="btn sec" href="estadisticas.html" style="text-decoration:none">Estadísticas</a>
+    <button class="btn sec" id="re" type="button">Actualizar</button>
+    <button class="btn sec" id="out" type="button">Salir</button>
+  </div>
+  <p class="note">Criterios: acepta solo fotos de la propia instalación (baño o pipicán) que correspondan al lugar indicado. Rechaza fotos con personas reconocibles, matrículas, contenido ofensivo, publicidad o que no sean del lugar.</p>
+  <div id="grid"></div>
+</div>
+</main>
+<div id="zoom"><img alt="Foto ampliada"></div>
+<script src="acceso.js"></script>
+<script>
+{
+const API='https://n8n.proyectosgu.com/webhook/';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let TOKEN='', places=null;
+async function getJ(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw r.status;return r.json()}
+async function loadPlaces(){
+  if(places)return; places=new Map();
+  const [d,g,m,l]=await Promise.all([getJ('data.json').catch(()=>({e:[]})),getJ('dogs.json').catch(()=>({e:[]})),getJ('muni.json').catch(()=>({e:[]})),getJ(API+'bakagao-lugares').catch(()=>({l:[]}))]);
+  for(const [id,lat,lon,t] of d.e)places.set(id,{lat,lon,n:t.name||'Baño sin nombre',c:t._c||'',tipo:'Baño'});
+  for(const [id,lat,lon,t] of g.e)places.set(id,{lat,lon,n:t.name||'Pipicán sin nombre',c:t._c||'',tipo:'Pipicán'});
+  for(const u of m.e)places.set(u.id,{lat:u.lat,lon:u.lon,n:u.n||'Sin nombre',c:u.c,tipo:u.t==='dog'?'Pipicán':'Baño'});
+  for(const u of l.l||[])places.set('u'+u.id,{lat:u.lat,lon:u.lon,n:u.nombre||'Sin nombre',c:'',tipo:u.tipo==='dog'?'Pipicán (añadido por usuario)':'Baño (añadido por usuario)'});
+}
+async function load(t){
+  const j=await getJ(API+'bakagao-moderar?t='+encodeURIComponent(t));
+  if(!j.ok)throw 401;
+  TOKEN=t; await loadPlaces();
+  $('app').style.display='block';
+  const p=j.p||[];
+  $('cnt').textContent=p.length?`${p.length} foto${p.length>1?'s':''} pendiente${p.length>1?'s':''}`:'No hay fotos pendientes';
+  $('grid').innerHTML=p.length?p.map(x=>{const pl=places.get(x.wc)||{};const map=pl.lat?`https://www.google.com/maps/search/?api=1&query=${pl.lat},${pl.lon}`:'';
+    return `<div class="ph" data-id="${esc(x.id)}"><img src="${esc(x.src)}" alt="Foto pendiente"><div class="in">
+      <b>${esc(pl.n||x.wc)}</b><span class="note">${esc([pl.tipo,pl.c].filter(Boolean).join(' · '))}</span>
+      <span class="note">Enviada ${esc(new Date(x.f).toLocaleString('es-ES'))}${x.a?' por '+esc(x.a):''}</span>
+      ${map?`<a href="${map}" target="_blank" rel="noopener">Ver el lugar en el mapa</a>`:''}
+      <div class="acts"><button class="btn ok" data-a="aprobar" type="button">Aprobar</button><button class="btn no" data-a="rechazar" type="button">Rechazar</button></div></div></div>`}).join(''):'<div class="card empty">Todo revisado. No hay fotos pendientes.</div>';
+}
+$('grid').onclick=async e=>{
+  const im=e.target.closest('img');if(im){$('zoom').querySelector('img').src=im.src;$('zoom').classList.add('on');return}
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const card=b.closest('.ph'),acc=b.dataset.a;
+  if(acc==='rechazar'&&!confirmIn(b))return;
+  for(const x of card.querySelectorAll('button'))x.disabled=true;
+  try{const r=await fetch(API+'bakagao-moderar',{method:'POST',body:new URLSearchParams({t:TOKEN,id:card.dataset.id,accion:acc})});const j=await r.json();if(!j.ok)throw r.status;
+    card.style.opacity='.35';card.querySelector('.acts').innerHTML=`<strong>${acc==='aprobar'?'Aprobada y publicada':'Rechazada y borrada'}</strong>`;
+    const left=document.querySelectorAll('.ph .acts .btn').length/2;$('cnt').textContent=left?`${left} pendiente${left>1?'s':''}`:'Todo revisado';
+  }catch(x){if(x===401){location.reload();return}for(const y of card.querySelectorAll('button'))y.disabled=false;alertIn(card,'No se pudo guardar. Inténtalo de nuevo.')}
+};
+function confirmIn(b){if(b.dataset.sure)return true;b.dataset.sure='1';b.textContent='¿Seguro? Pulsa otra vez';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Rechazar'}},4000);return false}
+function alertIn(card,t){let n=card.querySelector('.err');if(!n){n=document.createElement('div');n.className='err note';n.style.color='#a1251b';card.querySelector('.in').appendChild(n)}n.textContent=t}
+$('zoom').onclick=()=>$('zoom').classList.remove('on');
+$('re').onclick=()=>load(TOKEN).catch(()=>location.reload());
+const salir=bkLogin(API,$('login'),load);
+$('out').onclick=()=>salir();
+}
+</script>
+</body>
+</html>
