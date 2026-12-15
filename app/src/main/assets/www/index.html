@@ -58,6 +58,9 @@ html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,Roboto,sans
 .esc{display:inline-flex;gap:2px;vertical-align:middle}.esc svg{width:22px;height:22px}
 .rate{display:flex;gap:4px;margin:4px 0 10px}.rate button{border:0;background:#f3f5f7;border-radius:10px;padding:6px;min-width:46px;min-height:46px}
 .rate button svg{width:30px;height:30px}
+.ost{display:inline-block;font-weight:700;font-size:14px;border-radius:8px;padding:3px 9px;margin:0 0 8px}.ost.on{background:#e3f4ea;color:#1b6b3f}.ost.off{background:#fbe5e3;color:#a1251b}
+.gone{background:#fff4d6;border-radius:10px;padding:8px 10px;font-size:14px;margin:4px 0 8px}
+#bGone{width:100%;border:1px solid #cfd6dd;background:#fff;color:#a1251b;border-radius:12px;min-height:46px;font-size:15px;font-weight:700;margin-top:14px}
 #cbox h3{margin:18px 0 6px;font-size:17px}
 .cm{border-top:1px solid #eef1f4;padding:10px 0}
 .cm .h{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);margin-bottom:3px}
@@ -148,9 +151,9 @@ body.adding .fab{display:none}body.adding #cross,body.adding #addbar{display:blo
 const PAW='<svg viewBox="0 0 24 24" fill="#fff"><ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="6" cy="10" r="2.2"/><circle cx="10" cy="6.5" r="2.2"/><circle cx="14" cy="6.5" r="2.2"/><circle cx="18" cy="10" r="2.2"/></svg>';
 const MODES={
  kagao:{title:'Ruta del BaKagao',file:'data.json',q:['["amenity"="toilets"]'],one:'baño',many:'baños',near:'Baño más cercano',color:'#0b5fa5',hash:'#bakagao',
-   filters:[['free','Gratuito'],['baby','Cambiador de bebés','var(--baby)'],['wc','Minusválidos','var(--acc)'],['clean','Autolimpieza'],['com','Con valoraciones','#e02020']]},
+   filters:[['open','Abierto ahora','#1b8f5a'],['free','Gratuito'],['baby','Cambiador de bebés','var(--baby)'],['wc','Minusválidos','var(--acc)'],['clean','Autolimpieza'],['com','Con valoraciones','#e02020']]},
  guau:{title:'Ruta del BaKaGuau',file:'dogs.json',q:['["leisure"="dog_park"]','["amenity"="dog_toilet"]'],one:'pipicán',many:'pipicanes',near:'Pipicán más cercano',color:'#2e7d32',hash:'#bakaguau',
-   filters:[['fenced','Vallado'],['water','Fuente de agua'],['lit','Iluminado'],['com','Con valoraciones','#e02020']]}
+   filters:[['open','Abierto ahora','#1b8f5a'],['fenced','Vallado'],['water','Fuente de agua'],['lit','Iluminado'],['com','Con valoraciones','#e02020']]}
 };
 let mode='kagao';
 try{mode=location.hash==='#bakaguau'?'guau':location.hash==='#bakagao'?'kagao':(localStorage.getItem('bk_mode')==='guau'?'guau':'kagao')}catch(e){}
@@ -206,12 +209,42 @@ function parseDog(el){
     fenced:t.barrier==='fence'||t.fenced==='yes'?'yes':t.fenced==='no'?'no':null,water:b(t.drinking_water),lit:b(t.lit),
     surface:t.surface,hours:t.opening_hours,operator:t.operator,bags:t.vending&&/excrement|bag/.test(t.vending)?'yes':null,bin:b(t.waste_basket)};
 }
+function openState(oh,now){
+  if(!oh)return null; now=now||new Date();
+  const s=String(oh).trim(); if(/^24\/7$/.test(s))return true;
+  const MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],WD=['su','mo','tu','we','th','fr','sa'];
+  const mp='(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)(?:\\s+\\d{1,2}(?!\\d|:\\d))?', dp='(?:mo|tu|we|th|fr|sa|su|ph)';
+  const reM=new RegExp('^('+mp+'(?:\\s*-\\s*'+mp+')?)\\s*:?\\s*(.*)$','i'), reD=new RegExp('^('+dp+'(?:\\s*-\\s*'+dp+')?(?:\\s*,\\s*'+dp+'(?:\\s*-\\s*'+dp+')?)*)\\s*:?\\s*(.*)$','i');
+  const mmdd=t=>{const m=t.trim().toLowerCase().match(/^([a-z]{3})(?:\s+(\d{1,2}))?$/);return m?[MON.indexOf(m[1]),m[2]?+m[2]:null]:null};
+  const rules=[];
+  for(const raw of s.split(';')){
+    let r=raw.trim(); if(!r)continue;
+    let months=null,days=null,m;
+    if((m=r.match(reM))){const [a,b]=m[1].split('-').map(mmdd);months={a,b:b||a};r=m[2].trim()}
+    if((m=r.match(reD))){days=new Set();let onlyPH=true;for(const part of m[1].toLowerCase().split(',')){const [x,y]=part.split('-').map(t=>t.trim());if(x==='ph')continue;onlyPH=false;let i=WD.indexOf(x),j=y?WD.indexOf(y):i;if(i<0||j<0)return null;for(let k=i;;k=(k+1)%7){days.add(k);if(k===j)break}}if(onlyPH)days=new Set();r=m[2].trim()}
+    let iv;
+    if(/^(off|closed)$/i.test(r))iv=[];
+    else if(r==='')iv=[[0,1440]];
+    else{iv=[];for(const t of r.split(',')){const q=t.trim().match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\+?$/);if(!q)return null;const a=+q[1]*60+ +q[2];let b=+q[3]*60+ +q[4];iv.push([a,b])}}
+    rules.push({months,days,iv});
+  }
+  if(!rules.length)return null;
+  const inMonths=(mo,d)=>{if(!mo)return true;const v=(x,end)=>x[0]*100+(x[1]==null?(end?31:1):x[1]);const a=v(mo.a,false),b=v(mo.b,true),c=d.getMonth()*100+d.getDate();return a<=b?(c>=a&&c<=b):(c>=a||c<=b)};
+  const dayRule=d=>{let hit=null;for(const r of rules){if(!inMonths(r.months,d))continue;if(r.days&&!r.days.has(d.getDay()))continue;hit=r}return hit};
+  const t=now.getHours()*60+now.getMinutes();
+  const today=dayRule(now), y=new Date(now.getTime()-864e5), yr=dayRule(y);
+  if(yr)for(const [a,b] of yr.iv)if(b<=a&&!(a===0&&b===0)&&t<b)return true;
+  if(!today)return false;
+  for(const [a,b] of today.iv){if(a===b&&a===0)return true;if(b>a?(t>=a&&t<b):(t>=a))return true}
+  return false;
+}
 function color(p){if(mode==='guau')return coms[key(p)]?'#1b5e20':'#2e7d32';return p.baby==='yes'&&p.wc&&p.wc!=='no'?'var(--both)':p.baby==='yes'?'var(--baby)':p.wc&&p.wc!=='no'?'var(--acc)':'var(--none)'}
 function letters(p){return (p.wc&&p.wc!=='no'?'S':'')+(p.baby==='yes'?'B':'')||'WC'}
 function icon(p){return L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,26],html:`<div class="pin" style="--c:${color(p)}">${mode==='guau'?PAW:`<span>${letters(p)}</span>`}${coms[key(p)]?'<i class="cdot"></i>':''}</div>`})}
 const isClean=p=>p.clean||(coms[key(p)]||[]).some(c=>c.al);
 
-function pass(p){if(mode==='guau')return (!filt.fenced||p.fenced==='yes')&&(!filt.water||p.water==='yes')&&(!filt.lit||p.lit==='yes')&&(!filt.com||!!coms[key(p)]);return (!filt.baby||p.baby==='yes')&&(!filt.wc||(p.wc&&p.wc!=='no'))&&(!filt.free||p.fee==='no')&&(!filt.clean||isClean(p))&&(!filt.com||!!coms[key(p)])}
+const goneN=p=>{const l=coms[key(p)]||[];let n=0;for(const c of l){if(c.x)n++;else break}return n};
+function pass(p){if(goneN(p)>=2)return false;if(filt.open&&openState(p.hours)===false)return false;if(mode==='guau')return (!filt.fenced||p.fenced==='yes')&&(!filt.water||p.water==='yes')&&(!filt.lit||p.lit==='yes')&&(!filt.com||!!coms[key(p)]);return (!filt.baby||p.baby==='yes')&&(!filt.wc||(p.wc&&p.wc!=='no'))&&(!filt.free||p.fee==='no')&&(!filt.clean||isClean(p))&&(!filt.com||!!coms[key(p)])}
 function visible(){return all.filter(pass)}
 
 function render(){
@@ -235,19 +268,22 @@ const ICO=on=>mode==='guau'?BONE(on):BRUSH(on);
 const brushes=n=>`<span class="esc" aria-label="${n} de 5">${[1,2,3,4,5].map(i=>ICO(i<=Math.round(n))).join('')}</span>`;
 const fdate=f=>{try{return new Date(f).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'})}catch(e){return ''}};
 function comHTML(p){
-  const list=coms[key(p)]||[], rated=list.filter(c=>c.n>0);
+  const list=coms[key(p)]||[], rated=list.filter(c=>c.n>0), gn=goneN(p);
   const avg=rated.length?rated.reduce((a,c)=>a+c.n,0)/rated.length:0;
   return `<h3>Valoraciones${list.length?' ('+list.length+')':''}</h3>
+   ${gn?`<div class="gone">${gn===1?'1 persona dice':gn+' personas dicen'} que ya no existe. Si sigue ahí, valóralo para confirmarlo.</div>`:''}
    ${rated.length?`<div class="avg">${brushes(avg)} <b>${avg.toFixed(1).replace('.',',')}</b> de 5</div>`:''}
-   ${list.length?list.map(c=>`<div class="cm"><div class="h"><span>${esc(c.a||'Anónimo')}</span><span>${esc(fdate(c.f))}</span></div>${c.n?brushes(c.n):''}${c.t?`<p>${esc(c.t)}</p>`:''}${c.al?'<span class="tag">Dice que es de autolimpieza</span>':''}</div>`).join(''):'<div class="unk">Aún no hay valoraciones. ¡Sé el primero!</div>'}
+   ${list.length?list.map(c=>`<div class="cm"><div class="h"><span>${esc(c.a||'Anónimo')}</span><span>${esc(fdate(c.f))}</span></div>${c.n?brushes(c.n):''}${c.t?`<p>${esc(c.t)}</p>`:''}${c.x?'<span class="tag" style="background:#fbe5e3;color:#a1251b">Dice que ya no existe</span>':''}${c.al?'<span class="tag">Dice que es de autolimpieza</span>':''}</div>`).join(''):'<div class="unk">Aún no hay valoraciones. ¡Sé el primero!</div>'}
    <h3>Valora este ${mode==='guau'?'pipicán':'baño'}</h3>
    <form id="cform"><div class="rate" role="radiogroup" aria-label="${mode==='guau'?'Huellas':'Escobillas'}">${[1,2,3,4,5].map(i=>`<button type="button" data-n="${i}" aria-label="${i} ${mode==='guau'?'huellas':'escobillas'}">${ICO(false)}</button>`).join('')}</div>
    <textarea id="ct" maxlength="500" placeholder="${mode==='guau'?'Cuenta cómo estaba (limpieza, sombra, espacio…)':'Cuenta cómo estaba (limpieza, papel, jabón…)'}"></textarea>
    <input id="ca" type="text" maxlength="40" placeholder="Tu nombre (opcional)">
    ${mode==='guau'?'':'<label class="ck"><input id="cal" type="checkbox">Es de autolimpieza</label>'}
-   <button type="submit">Publicar valoración</button></form>`;
+   <button type="submit">Publicar valoración</button></form>
+   <button type="button" id="bGone">Este ${mode==='guau'?'pipicán':'baño'} ya no existe</button>`;
 }
 function bindForm(p){
+  {const st=openState(p.hours),sub=sc.querySelector('.sub');if(st!==null&&sub)sub.insertAdjacentHTML('afterend',`<div class="ost ${st?'on':'off'}">${st?'Abierto ahora':'Cerrado ahora'}</div>`)}
   if(p.src){sc.querySelector('.btn.sec')?.remove();const sub=sc.querySelector('.sub');if(sub)sub.insertAdjacentHTML('afterend',`<div class="note">Datos abiertos: ${esc(p.src)}</div>`)}
   if(p.user){sc.querySelector('.btn.sec')?.remove();const sub=sc.querySelector('.sub');if(sub)sub.insertAdjacentHTML('afterend',`<div class="note">Añadido por ${esc(p.autor||'un usuario')}${p.f?' el '+esc(fdate(p.f)):''}</div>`)}
   const f=document.getElementById('cform'); if(!f)return; let nota=0;
@@ -255,6 +291,19 @@ function bindForm(p){
   const btns=[...f.querySelectorAll('.rate button')];
   const paint=()=>btns.forEach((b,i)=>{b.innerHTML=ICO(i<nota);b.setAttribute('aria-pressed',i<nota)});
   btns.forEach(b=>b.onclick=()=>{nota=+b.dataset.n;paint()});
+  const bg=document.getElementById('bGone');let armed=false;
+  if(bg)bg.onclick=async()=>{
+    if(!armed){armed=true;bg.textContent='¿Seguro? Pulsa otra vez para confirmar';return}
+    bg.disabled=true;bg.textContent='Enviando…';
+    const a=document.getElementById('ca').value.trim();
+    try{
+      const r=await fetch(API+'bakagao-comentar',{method:'POST',body:new URLSearchParams({wc:key(p),texto:'',autor:a,noexiste:true,nota:0})});
+      const j=await r.json();if(!j.ok)throw 0;
+      (coms[key(p)]=coms[key(p)]||[]).unshift({wc:key(p),t:'',a,al:false,n:0,x:true,f:j.f||new Date().toISOString()});
+      saveComs();render();
+      if(goneN(p)>=2){hide();msg('Gracias. Se ha quitado del mapa')}else{show(p);msg('Gracias por avisar')}
+    }catch(err){bg.disabled=false;armed=false;bg.textContent='No se pudo enviar. Reintentar';}
+  };
   f.onsubmit=async e=>{
     e.preventDefault();
     const t=document.getElementById('ct').value.trim(), a=document.getElementById('ca').value.trim(), al=!!document.getElementById('cal')?.checked;
