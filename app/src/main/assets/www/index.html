@@ -511,9 +511,10 @@ function muniItems(osm){
       :{id,lat:u.lat,lon:u.lon,city:u.c||'',prov:u.p||'',region:u.r||'',name:u.n||'',desc:u.c,baby:y(d.baby),wc:y(d.wc),fee:d.free?'no':d.fee?'yes':null,clean:!!d.clean,hours:u.h||null,src:u.s};});
 }
 const combined=()=>{const o=merge(base);return o.concat(muniItems(o),userItems())};
-async function loadPlaces(){
-  try{uplaces=JSON.parse(localStorage.getItem(UCACHE))||[]}catch(e){uplaces=[]}
-  try{const r=await fetch(API+'bakagao-lugares',{cache:'no-store'});const j=await r.json();uplaces=j.l||[];try{localStorage.setItem(UCACHE,JSON.stringify(uplaces))}catch(e){}}catch(e){}
+async function loadPlaces(retry){
+  if(!retry){try{uplaces=JSON.parse(localStorage.getItem(UCACHE))||[]}catch(e){uplaces=[]}}
+  try{const r=await fetch(API+'bakagao-lugares',{cache:'no-store'});if(!r.ok)throw r.status;const j=await r.json();uplaces=j.l||[];try{localStorage.setItem(UCACHE,JSON.stringify(uplaces))}catch(e){}}
+  catch(e){if(!retry)setTimeout(()=>loadPlaces(true),4000)}
   all=combined(); render();
 }
 async function load(){
@@ -636,7 +637,7 @@ if(inApp){for(const a of document.querySelectorAll('a.dl'))a.remove();const pn=d
  document.getElementById('gaX').onclick=()=>{ga.hidden=true;try{localStorage.setItem('bk_getapp','no')}catch(e){}};
  map.on('click',()=>{ga.hidden=true});}
 applyMode();
-load().then(()=>{setTimeout(()=>{let done=false;try{done=sessionStorage.getItem('bk_open')==='1';sessionStorage.setItem('bk_open','1')}catch(e){}if(done)return;const c=map.getCenter(),n=nearestKnown(c.lat,c.lng);track('abrir',n&&map.getZoom()>=10?{c:n.city,r:n.region}:{c:'',r:''})},5000)}).then(()=>loadPlaces()).then(()=>loadPhotos()).then(()=>loadEstados()).then(()=>loadComs()).then(()=>locate(()=>map.setView([me.lat,me.lon],14),true));
+load().then(()=>{setTimeout(()=>{let done=false;try{done=sessionStorage.getItem('bk_open')==='1';sessionStorage.setItem('bk_open','1')}catch(e){}if(done)return;const c=map.getCenter(),n=nearestKnown(c.lat,c.lng);track('abrir',n&&map.getZoom()>=10?{c:n.city,r:n.region}:{c:'',r:''})},5000)}).then(()=>Promise.all([loadPlaces(),loadPhotos(),loadEstados(),loadComs()])).then(()=>locate(()=>map.setView([me.lat,me.lon],14),true));
 }
 </script>
 </body>
