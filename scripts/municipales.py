@@ -17,27 +17,21 @@ FUENTES = [
     {"id": "mlgd", "tipo": "dog", "ciudad": "Málaga", "r": "ES-AN", "fuente": "Ayuntamiento de Málaga (CC BY 4.0)",
      "url": "https://datosabiertos.malaga.eu/recursos/ambiente/parquesCaninos/da_parquesCaninos-4326.csv"},
     # --- Fuentes añadidas en la versión 4.6 ---
-    {"id": "pam", "tipo": "wc", "ciudad": "Pamplona/Iruña", "r": "ES-NC", "fuente": "Ayuntamiento de Pamplona (datos abiertos)",
-     "url": "https://sig.pamplona.es/descargas/GRAL_Pto_Aseos.zip"},
     {"id": "gij", "tipo": "wc", "ciudad": "Gijón/Xixón", "r": "ES-AS", "fuente": "Ayuntamiento de Gijón (datos abiertos)",
      "url": "https://opendata.gijon.es/descargar.php?id=750&tipo=kML"},
     {"id": "dss", "tipo": "wc", "ciudad": "Donostia/San Sebastián", "r": "ES-PV", "fuente": "Ayuntamiento de Donostia (datos abiertos)",
      "url": "https://www.donostia.eus/datosabiertos/recursos/wc-publicos/komunpublikoak.json"},
-    {"id": "zgz", "tipo": "wc", "ciudad": "Zaragoza", "r": "ES-AR", "fuente": "Ayuntamiento de Zaragoza (datos abiertos)",
-     "url": "https://www.zaragoza.es/sede/servicio/equipamiento.json?srsname=wgs84&rows=500&fl=id,title,geometry,openingHours,address&q=title==%22*Aseo*%22",
-     "extra": {"free": True}},
-    {"id": "zgzd", "tipo": "dog", "ciudad": "Zaragoza", "r": "ES-AR", "fuente": "Ayuntamiento de Zaragoza (datos abiertos)",
-     "url": "https://www.zaragoza.es/sede/servicio/equipamiento.json?srsname=wgs84&rows=500&fl=id,title,geometry,address&q=title==%22PipiCan*%22"},
     {"id": "vlcd", "tipo": "dog", "ciudad": "València", "r": "ES-VC", "fuente": "Ajuntament de València (CC BY 4.0)",
      "url": "https://geoportal.valencia.es/server/rest/services/OPENDATA/MedioAmbiente/MapServer/163/query?where=1=1&outFields=*&outSR=4326&f=geojson"},
     {"id": "bcnd", "tipo": "dog", "ciudad": "Barcelona", "r": "ES-CT", "fuente": "Ajuntament de Barcelona (CC BY 4.0)",
      "url": "https://opendata-ajuntament.barcelona.cat/data/api/action/datastore_search?resource_id=2a2914ec-7690-4696-a81f-8fff2a691c97&limit=5000"},
-    {"id": "pamd", "tipo": "dog", "ciudad": "Pamplona/Iruña", "r": "ES-NC", "fuente": "Ayuntamiento de Pamplona (datos abiertos)",
-     "url": "https://sig.pamplona.es/descargas/MOBI_Pol_ZecVallado.zip", "extra": {"fenced": True}},
     {"id": "navd", "tipo": "dog", "ciudad": "", "r": "ES-NC", "fuente": "Gobierno de Navarra, IDENA (CC BY 4.0)",
      "url": "https://idena.navarra.es/descargas/IDEMUN_Pol_ZECAN.zip"},
     {"id": "pfd", "tipo": "dog", "ciudad": "", "r": "ES-NC", "fuente": "Parque Fluvial de la Comarca de Pamplona (CC BY 4.0)",
      "url": "https://idena.navarra.es/descargas/PARFLU_Pol_EspCanino.zip"},
+    {"id": "tfe", "tipo": "wc", "ciudad": "", "r": "ES-CN", "fuente": "Cabildo de Tenerife (CC BY 4.0)",
+     "url": "https://datos.tenerife.es/ckan/dataset/97d6af67-4c9b-41ef-a1fd-cb7c55dbff95/resource/b82359b6-e744-4a41-9d7b-abad35ad2a82/download/aseos-accesibles-de-uso-publico.csv",
+     "extra": {"wc": True}},
     {"id": "vvsd", "tipo": "dog", "ciudad": "Villanueva de la Serena", "r": "ES-EX", "fuente": "Ayuntamiento de Villanueva de la Serena (datos abiertos)",
      "url": "http://geoserver.villanuevadelaserena.es/geoserver/wfs/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=LG3_WS_MapPublish_public%3Avva_areas_caninas_105&srsName=EPSG%3A4326&outputFormat=application%2Fjson"},
 ]
@@ -249,6 +243,11 @@ def detalles(f, r):
         h = str(r.get("HORARIOS", "")).replace("\n", " · ")
     if f["id"] == "madd":
         d["fenced"] = True
+    if f["id"] == "navd":
+        if str(r.get("VALLA", "")).startswith("S"):
+            d["fenced"] = True
+        if str(r.get("PAPELERA", "")).startswith("S"):
+            d["bin"] = True
     if f["id"] == "dss":
         tipo = str(r.get("Tipo", ""))
         if "autolimp" in tipo.lower():
@@ -269,6 +268,12 @@ def nombre_de(f, r):
         return str(r.get("NOMBRE", "")).title()[:80]
     if f["id"] == "dss":
         return str(r.get("Tipo", "") or "Aseo público")[:40] + (" · " + str(r.get("Izena", "")).replace("WC ", "") if r.get("Izena") else "")
+    if f["id"] == "navd":
+        return str(r.get("ZECAN", "") or "Zona canina")[:80]
+    if f["id"] == "pfd":
+        return ("Área canina " + str(r.get("DENOINFRA", ""))).strip()[:80]
+    if f["id"] == "bcnd":
+        return ("Àrea de gossos · " + str(r.get("nom_barri", ""))).strip(" ·")[:80]
     if f["id"] == "vlcd":
         return ("Pipicán " + str(r.get("nombre", "")).strip().title()).strip()[:80]
     return nombre(r)
