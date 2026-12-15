@@ -35,7 +35,20 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         web = new WebView(this);
-        setContentView(web);
+        if (Build.VERSION.SDK_INT >= 35) {
+            // Android 15+ dibuja la app bajo las barras del sistema: se deja su hueco en el color de la cabecera
+            android.widget.FrameLayout raiz = new android.widget.FrameLayout(this);
+            raiz.setBackgroundColor(0xFF0B5FA5);
+            raiz.addView(web);
+            raiz.setOnApplyWindowInsetsListener((v, insets) -> {
+                android.graphics.Insets b = insets.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.ime());
+                v.setPadding(b.left, b.top, b.right, b.bottom);
+                return android.view.WindowInsets.CONSUMED;
+            });
+            setContentView(raiz);
+        } else {
+            setContentView(web);
+        }
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);

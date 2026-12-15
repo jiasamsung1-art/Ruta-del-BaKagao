@@ -16,7 +16,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.11.1'
       - name: Partir de los datos de las últimas versiones publicadas
         continue-on-error: true
         env:
@@ -45,6 +45,20 @@ jobs:
         run: pip install shapely && python3 scripts/municipios.py
       - name: Compilar
         run: gradle assembleDebug --no-daemon
+      - name: Compilar para Google Play (AAB firmado)
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "Sin clave de subida configurada: no se genera el AAB"; exit 0; fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
+          gradle bundleKagaoRelease bundleGuauRelease --no-daemon
+          cp app/build/outputs/bundle/kagaoRelease/app-kagao-release.aab RutaDelBaKagao.aab
+          cp app/build/outputs/bundle/guauRelease/app-guau-release.aab RutaDelBaKaGuau.aab
+          rm -f "$RUNNER_TEMP/upload.jks"
       - name: Renombrar APK
         run: |
           cp app/build/outputs/apk/kagao/debug/app-kagao-debug.apk RutaDelBaKagao.apk
@@ -52,16 +66,20 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: APKs
-          path: "*.apk"
+          path: |
+            *.apk
+            *.aab
       - name: Publicar en Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v4.6.${{ github.run_number }}
-          name: Ruta del BaKagao y BaKaGuau v4.6.${{ github.run_number }}
+          tag_name: v4.7.${{ github.run_number }}
+          name: Ruta del BaKagao y BaKaGuau v4.7.${{ github.run_number }}
           body: RutaDelBaKagao.apk (baños) y RutaDelBaKaGuau.apk (pipicanes). Descárgala en el móvil e instálala.
           files: |
             RutaDelBaKagao.apk
             RutaDelBaKaGuau.apk
+            RutaDelBaKagao.aab
+            RutaDelBaKaGuau.aab
 
   web:
     runs-on: ubuntu-latest

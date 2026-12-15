@@ -1,20 +1,20 @@
 plugins { id 'com.android.application' }
 android {
     namespace 'es.banosnavarra'
-    compileSdk 34
+    compileSdk 36
     defaultConfig {
-        applicationId 'es.banosnavarra'
+        applicationId 'es.rutadelbakagao'
         minSdk 24
-        targetSdk 34
-        versionCode 18
-        versionName "4.6"
+        targetSdk 36
+        versionCode 19
+        versionName "4.7"
     }
     buildFeatures { buildConfig true }
     flavorDimensions 'ruta'
     productFlavors {
         kagao {
             dimension 'ruta'
-            applicationId 'es.banosnavarra'
+            applicationId 'es.rutadelbakagao'
             resValue 'string', 'app_name', 'Ruta del BaKagao'
             buildConfigField 'String', 'START_HASH', '""'
         }
@@ -25,6 +25,22 @@ android {
             buildConfigField 'String', 'START_HASH', '"#bakaguau"'
         }
     }
-    buildTypes { release { minifyEnabled false } }
+    signingConfigs {
+        // Clave de subida a Google Play: se lee de variables de entorno (secretos de GitHub), nunca del repositorio
+        if (System.getenv('ANDROID_KEYSTORE_FILE')) {
+            upload {
+                storeFile file(System.getenv('ANDROID_KEYSTORE_FILE'))
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('ANDROID_KEYSTORE_FILE')) signingConfig signingConfigs.upload
+        }
+    }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
