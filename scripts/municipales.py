@@ -23,29 +23,21 @@ FUENTES = [
      "url": "https://opendata.gijon.es/descargar.php?id=750&tipo=kML"},
     {"id": "dss", "tipo": "wc", "ciudad": "Donostia/San Sebastián", "r": "ES-PV", "fuente": "Ayuntamiento de Donostia (datos abiertos)",
      "url": "https://www.donostia.eus/datosabiertos/recursos/wc-publicos/komunpublikoak.json"},
-    {"id": "sal", "tipo": "wc", "ciudad": "Salamanca", "r": "ES-CL", "fuente": "Ayuntamiento de Salamanca (datos abiertos)",
-     "url": "ckan:https://opendata.aytosalamanca.es/datosabiertos/catalogo|0de83cd1-b057-4ff4-99c3-f404d274b2e3"},
     {"id": "zgz", "tipo": "wc", "ciudad": "Zaragoza", "r": "ES-AR", "fuente": "Ayuntamiento de Zaragoza (datos abiertos)",
-     "url": "https://www.zaragoza.es/sede/servicio/equipamiento.json?srsname=wgs84&rows=500&q=title==*aseo*,title==*Aseo*,title==*WC*,title==*Ba%C3%B1o*",
+     "url": "https://www.zaragoza.es/sede/servicio/equipamiento.json?srsname=wgs84&rows=500&fl=id,title,geometry,openingHours,address&q=title==%22*Aseo*%22",
      "extra": {"free": True}},
     {"id": "zgzd", "tipo": "dog", "ciudad": "Zaragoza", "r": "ES-AR", "fuente": "Ayuntamiento de Zaragoza (datos abiertos)",
-     "url": "https://www.zaragoza.es/sede/servicio/equipamiento.json?srsname=wgs84&rows=500&q=title==*PipiCan*,title==*Pipican*,title==*pipican*"},
+     "url": "https://www.zaragoza.es/sede/servicio/equipamiento.json?srsname=wgs84&rows=500&fl=id,title,geometry,address&q=title==%22PipiCan*%22"},
     {"id": "vlcd", "tipo": "dog", "ciudad": "València", "r": "ES-VC", "fuente": "Ajuntament de València (CC BY 4.0)",
      "url": "https://geoportal.valencia.es/server/rest/services/OPENDATA/MedioAmbiente/MapServer/163/query?where=1=1&outFields=*&outSR=4326&f=geojson"},
     {"id": "bcnd", "tipo": "dog", "ciudad": "Barcelona", "r": "ES-CT", "fuente": "Ajuntament de Barcelona (CC BY 4.0)",
-     "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/40eae7c8-f058-451b-ba22-36d3d1f737b2/resource/66fb51fd-ccb6-4a3f-a8c6-fd6237106a56/download"},
+     "url": "https://opendata-ajuntament.barcelona.cat/data/api/action/datastore_search?resource_id=2a2914ec-7690-4696-a81f-8fff2a691c97&limit=5000"},
     {"id": "pamd", "tipo": "dog", "ciudad": "Pamplona/Iruña", "r": "ES-NC", "fuente": "Ayuntamiento de Pamplona (datos abiertos)",
      "url": "https://sig.pamplona.es/descargas/MOBI_Pol_ZecVallado.zip", "extra": {"fenced": True}},
     {"id": "navd", "tipo": "dog", "ciudad": "", "r": "ES-NC", "fuente": "Gobierno de Navarra, IDENA (CC BY 4.0)",
      "url": "https://idena.navarra.es/descargas/IDEMUN_Pol_ZECAN.zip"},
     {"id": "pfd", "tipo": "dog", "ciudad": "", "r": "ES-NC", "fuente": "Parque Fluvial de la Comarca de Pamplona (CC BY 4.0)",
      "url": "https://idena.navarra.es/descargas/PARFLU_Pol_EspCanino.zip"},
-    {"id": "alcd", "tipo": "dog", "ciudad": "Alcobendas", "r": "ES-MD", "fuente": "Ayuntamiento de Alcobendas (datos abiertos)",
-     "url": "https://datos.alcobendas.org/dataset/b9193dd9-d051-4074-91aa-674e26272767/resource/8431f94b-3c46-47bf-a3de-0592db4b65f3/download/espacio-perros-en-libertad.csv"},
-    {"id": "pozd", "tipo": "dog", "ciudad": "Pozuelo de Alarcón", "r": "ES-MD", "fuente": "Ayuntamiento de Pozuelo de Alarcón (datos abiertos)",
-     "url": "https://www.pozuelodealarcon.org/tu-ayuntamiento/datos-abiertos/zonas-de-libertad-para-perros-csv"},
-    {"id": "sled", "tipo": "dog", "ciudad": "San Lorenzo de El Escorial", "r": "ES-MD", "fuente": "Ayuntamiento de San Lorenzo de El Escorial (datos abiertos)",
-     "url": "https://datosabiertos.aytosanlorenzo.es/dataset/1d98c2a8-9856-4cb8-8041-550a538559af/resource/5f1bda69-2825-42ea-9fa4-db01fd2fa081/download/78.zonas-de-libertad-para-perros.csv"},
     {"id": "vvsd", "tipo": "dog", "ciudad": "Villanueva de la Serena", "r": "ES-EX", "fuente": "Ayuntamiento de Villanueva de la Serena (datos abiertos)",
      "url": "http://geoserver.villanuevadelaserena.es/geoserver/wfs/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=LG3_WS_MapPublish_public%3Avva_areas_caninas_105&srsName=EPSG%3A4326&outputFormat=application%2Fjson"},
 ]
@@ -176,10 +168,11 @@ def leer(data):
         nombres = z.namelist()
         if EXPLORAR:
             print("  zip:", nombres)
-        for n in nombres:
-            if n.lower().endswith((".csv", ".txt")):
-                return filas_csv(texto(z.read(n)))
         shp = [n for n in nombres if n.lower().endswith(".shp")]
+        if not shp:
+            for n in nombres:
+                if n.lower().endswith(".csv"):
+                    return filas_csv(texto(z.read(n)))
         if shp:
             import shapefile
             base = shp[0][:-4]
@@ -256,6 +249,13 @@ def detalles(f, r):
         h = str(r.get("HORARIOS", "")).replace("\n", " · ")
     if f["id"] == "madd":
         d["fenced"] = True
+    if f["id"] == "dss":
+        tipo = str(r.get("Tipo", ""))
+        if "autolimp" in tipo.lower():
+            d["clean"] = True
+        if str(r.get("Irisgarria", "")).lower() == "bai":
+            d["wc"] = True
+        h = str(r.get("Horario", "")).strip()
     return d, h
 
 
@@ -267,6 +267,10 @@ def nombre_de(f, r):
         return ("Calle " + str(r.get("CALLE", "")).title())[:80]
     if f["id"] == "mad":
         return str(r.get("NOMBRE", "")).title()[:80]
+    if f["id"] == "dss":
+        return str(r.get("Tipo", "") or "Aseo público")[:40] + (" · " + str(r.get("Izena", "")).replace("WC ", "") if r.get("Izena") else "")
+    if f["id"] == "vlcd":
+        return ("Pipicán " + str(r.get("nombre", "")).strip().title()).strip()[:80]
     return nombre(r)
 
 
